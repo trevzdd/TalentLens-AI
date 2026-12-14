@@ -27,6 +27,7 @@ from funnel import (
     time_to_hire,
 )
 from matching import WEIGHTS, rank_candidates, split_items
+from resume_parser import SUPPORTED_TYPES, parse_files
 from synthetic import generate_employees, generate_hiring_funnel
 
 
@@ -172,6 +173,51 @@ def sample_or_generate(path, make_df):
     )
 
 
+CV_MODE = "Upload CV files (PDF, DOCX, TXT)"
+
+
+def pick_candidate_source():
+    """Like pick_source, plus a third option: CV files.
+
+    Returns (source, is_sample, cv_files).
+    """
+    with st.sidebar.expander("Candidates", expanded=True):
+        mode = st.radio(
+            "Data source",
+            ["Built-in example dataset", "Upload your own CSV", CV_MODE],
+            key="cand_mode",
+        )
+
+        if mode == CV_MODE:
+            st.caption(
+                "Upload one or more CVs. Name, experience, skills and "
+                "languages are extracted automatically; check them on the "
+                "Recruitment tab."
+            )
+            files = st.file_uploader(
+                "Upload CV files",
+                type=SUPPORTED_TYPES,
+                accept_multiple_files=True,
+                key="cand_cvs",
+            )
+            return None, False, files or []
+
+        if mode == "Upload your own CSV":
+            st.caption("Required columns: " + ", ".join(REQUIRED_COLUMNS))
+            return st.file_uploader(
+                "Upload CSV file",
+                type="csv",
+                key="cand_file",
+            ), False, None
+
+        return sample_candidates_source(), True, None
+
+
+@st.cache_data(show_spinner="Reading CV files...")
+def cached_parse_cvs(files):
+    return parse_files(list(files))
+
+
 def pick_source(label, sample_path, key, hint):
     with st.sidebar.expander(label, expanded=False):
         mode = st.radio(
@@ -228,12 +274,7 @@ st.sidebar.divider()
 
 st.sidebar.subheader("Data sources")
 
-cand_src, cand_is_sample = pick_source(
-    "Candidates",
-    sample_candidates_source(),
-    "cand",
-    "Required columns: " + ", ".join(REQUIRED_COLUMNS),
-)
+cand_src, cand_is_sample, cv_files = pick_candidate_source()
 
 funnel_src, funnel_is_sample = pick_source(
     "Hiring funnel",
@@ -282,11 +323,63 @@ with tab_pipe:
     st.subheader("Recruitment overview")
     st.caption("Monitor candidate distribution and recruitment activity.")
 
+    if cv_files is not None:
+
+        cv_table, cv_problems = cached_parse_cvs(
+            tuple((f.name, f.getvalue()) for f in cv_files)
+        )
+
+        for problem in cv_problems:
+            st.error(f"Could not read {problem}")
+
+        if not cv_table.empty:
+
+            with st.expander(
+                f"Data extracted from {len(cv_table)} CV file(s): "
+                "check and correct",
+                expanded=True,
+            ):
+                st.caption(
+                    "Extraction is rule-based and can make mistakes. Edit "
+                    "any cell before matching; skills and languages are "
+                    "comma-separated. The Notes column says what to check. "
+                    "Select a row and press Delete to remove it."
+                )
+
+                # A new key per set of files, so old edits are not applied
+                # to a different upload.
+                editor_key = "cv_editor_" + str(
+                    hash(tuple(cv_table["File"]))
+                )
+
+                cv_edited = st.data_editor(
+                    cv_table,
+                    key=editor_key,
+                    hide_index=True,
+                    num_rows="dynamic",
+                    use_container_width=True,
+                    disabled=["File", "Notes"],
+                    column_config={
+                        "Experience": st.column_config.NumberColumn(
+                            "Experience", min_value=0, max_value=60,
+                            step=0.5, format="%.1f",
+                        ),
+                    },
+                )
+
+            cand_df, cand_warn, cand_err = safe_load(
+                load_candidates,
+                StringIO(cv_edited.to_csv(index=False)),
+            )
+
     if cand_err:
         st.error(f"Could not read candidates file: {cand_err}")
 
     elif cand_df is None:
-        st.info("Upload a candidates CSV or select the built-in example dataset.")
+        st.info(
+            "Upload CV files or a candidates CSV, "
+            "or select the built-in example dataset."
+        )
 
     elif cand_df.empty:
         st.warning("The candidates dataset is empty.")
@@ -900,6 +993,8 @@ with tab_about:
 
     ### Core capabilities
 
+    - **CV upload:** read PDF, DOCX and TXT resumes and extract
+      name, experience, skills and languages for review.
     - **Recruitment analytics:** candidate pipeline monitoring,
       filtering and source distribution.
     - **Talent matching:** transparent, weighted candidate-to-job

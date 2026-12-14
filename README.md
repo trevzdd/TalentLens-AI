@@ -10,6 +10,7 @@ An HR analytics dashboard built with Python, pandas, scikit-learn and Streamlit.
 
 | Tab | What it does | Method |
 |---|---|---|
+| CV upload (sidebar) | Upload PDF, DOCX or TXT resumes; name, experience, skills and languages are extracted into an editable table for HR to check | Rule-based: skill and language dictionary (English and Russian), patterns for stated experience or job dates |
 | Pipeline | Filter candidates, see current status and source mix, export CSV | pandas |
 | Job matching | Rank candidates for a job, with points per part and missing skills | Transparent rule-based score (skills 70, languages 20, experience 10). No ML; weights are my assumption |
 | Hiring funnel | Stage-to-stage conversion, days between stages, time-to-hire, results by source | Computed from stage dates |
@@ -26,6 +27,8 @@ An HR analytics dashboard built with Python, pandas, scikit-learn and Streamlit.
 ## CSV formats
 
 **Candidates:** `ID, Name, Experience, Skills, Languages, Status, Source` (Skills and Languages comma-separated)
+
+**CV files** (instead of the candidates CSV): PDF, DOCX or TXT, one CV per file. Choose *Upload CV files* under *Candidates* in the sidebar. Examples are in `sample_cvs/`. Scanned PDFs (images without text) and old `.doc` files are not supported.
 
 **Hiring funnel:** `CandidateID, Source, Applied_Date, Screening_Date, Interview_Date, Offer_Date, Hired_Date` (dates `YYYY-MM-DD`, empty if the stage was not reached)
 
@@ -48,10 +51,12 @@ matching.py     rule-based match score
 funnel.py       funnel conversion and time-to-hire
 attrition.py    attrition model and evaluation
 fairness.py     group fairness metrics
+resume_parser.py  reads CV files and extracts candidate fields
 synthetic.py    synthetic data generators
 data.py         candidate CSV loading and validation
 data/           synthetic CSVs
 scripts/        data regeneration
+sample_cvs/     example CVs (fictional people) to try the upload
 tests/          unit tests
 ```
 
@@ -59,6 +64,7 @@ tests/          unit tests
 
 - Synthetic data; metrics are not evidence about real organisations.
 - Funnel conversion needs stage dates; "Pipeline" shows current status only.
+- CV reading is rule-based: it finds only skills and languages from its dictionary (`resume_parser.py`), and the name and experience can be wrong. That is why the extracted table is editable. Uploaded CVs are not saved anywhere: reloading the page clears them.
 - Matching is exact text matching: "Excel" and "MS Excel" are different skills.
 - Removing Gender and Age does not guarantee fairness: other columns can act as proxies.
 - The fairness audit checks one attribute at a time on one test split and uses a rule of thumb (0.8), not a legal test.
