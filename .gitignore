@@ -1,9 +1,14 @@
-# Saved candidate base (contains personal data)
-candidate_base.sqlite
+# The candidate base and CV files: personal data, never commit them
+data/
 *.sqlite
+*.sqlite-wal
+*.sqlite-shm
 
 # Local secrets such as the app password
 .streamlit/secrets.toml
+.env
 
+# Python environment and caches
+.venv/
 __pycache__/
 .pytest_cache/

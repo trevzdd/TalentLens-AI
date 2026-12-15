@@ -1,0 +1,3 @@
+# For developers: the app plus the test runner. Run the tests with: pytest
+-r requirements.txt
+pytest>=8

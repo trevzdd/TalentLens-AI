@@ -1,2 +1,18 @@
 [theme]
 base = "dark"
+# Calm blue accent (score bars, selected skills): red would read as an error.
+primaryColor = "#338ced"
+
+[server]
+# CV files can be large; 25 MB per file is plenty.
+maxUploadSize = 25
+# Do not ask for an e-mail in the terminal on the first start.
+showEmailPrompt = false
+
+[browser]
+# Do not send usage statistics anywhere: candidate data must stay private.
+gatherUsageStats = false
+
+[client]
+# Hide developer menus (Deploy, Rerun...) from HR users.
+toolbarMode = "viewer"

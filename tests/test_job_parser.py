@@ -1,52 +1,58 @@
-from job_parser import parse_job
+import pytest
 
-ENGLISH = """Data Analyst
-Requirements:
-- 2+ years of experience in data analysis
-- Strong SQL and Python, MS Excel
-- English B2 or higher
-Nice to have:
-- Power BI or Tableau
-We offer:
-- Remote work, Excel training budget
-"""
-
-RUSSIAN = """Вакансия: Аналитик данных
-Требуемый опыт работы: 1–3 года
-Требования:
-• уверенное знание SQL, Python
-• английский язык не ниже B1
-• знание Power BI будет плюсом
-"""
+from talentlens.job_parser import find_min_experience, parse_job
 
 
-def test_english_job_description():
-    job = parse_job(ENGLISH)
-    assert job["title"] == "Data Analyst"
-    assert job["must_skills"] == ["Python", "SQL", "Excel", "Data Analysis"]
-    assert job["nice_skills"] == ["Power BI", "Tableau"]
-    assert job["languages"] == ["English"]
-    assert job["min_experience"] == 2
-    assert job["notes"] == []
+def test_english_vacancy(vocab):
+    job = parse_job(
+        "Data Analyst\n\nRequirements:\n- 3+ years of experience in data analysis\n- SQL, Python, Excel\n"
+        "- English B2 or higher\n\nNice to have:\n- Tableau, Power BI",
+        vocab,
+    )
+    assert job.title == "Data Analyst"
+    assert {"SQL", "Python", "Excel"} <= set(job.must_skills)
+    assert {"Tableau", "Power BI"} <= set(job.nice_skills)
+    assert not set(job.must_skills) & set(job.nice_skills)
+    assert job.languages == [("English", "B2")]
+    assert job.min_experience == 3
 
 
-def test_russian_job_description():
-    job = parse_job(RUSSIAN)
-    assert job["title"] == "Аналитик данных"
-    assert job["must_skills"] == ["Python", "SQL"]
-    assert job["nice_skills"] == ["Power BI"]  # "будет плюсом" on the same line
-    assert job["languages"] == ["English"]
-    assert job["min_experience"] == 1  # lower end of "1–3 года"
+def test_russian_vacancy(vocab):
+    job = parse_job(
+        "Вакансия: HR-менеджер\nТребования:\n- опыт работы от 2 лет\n- подбор персонала, кадровое делопроизводство\n"
+        "- английский язык не ниже B1\nБудет плюсом:\n- знание 1С",
+        vocab,
+    )
+    assert job.title == "HR-менеджер"
+    assert "Recruitment" in job.must_skills
+    assert "1C" in job.nice_skills
+    assert job.languages == [("English", "B1")]
+    assert job.min_experience == 2
 
 
-def test_single_plus_line_does_not_make_the_rest_optional():
-    job = parse_job("Recruiter\nTableau is a plus\nMust know Excel")
-    assert job["nice_skills"] == ["Tableau"]
-    assert job["must_skills"] == ["Excel"]
+def test_spanish_and_chinese_vacancies(vocab):
+    es = parse_job("Analista de datos\nRequisitos: SQL, Python. Experiencia mínima de 4 años. Inglés avanzado.", vocab)
+    assert {"SQL", "Python"} <= set(es.must_skills) and es.min_experience == 4
+    assert ("English", "C1") in es.languages
+    zh = parse_job("职位：数据分析师\n任职要求：3年以上工作经验，熟练使用SQL和Python，英语六级", vocab)
+    assert zh.title == "数据分析师" and zh.min_experience == 3
+    assert {"SQL", "Python"} <= set(zh.must_skills)
 
 
-def test_no_experience_and_unknown_skills_are_reported():
-    job = parse_job("Courier\nNo experience required\nDriving licence")
-    assert job["min_experience"] == 0
-    assert job["must_skills"] == []
-    assert any("no known skills" in n for n in job["notes"])
+@pytest.mark.parametrize(
+    "text, years",
+    [
+        ("at least 5 years of experience", 5),
+        ("опыт от 3 лет", 3),
+        ("mindestens 2 Jahre Berufserfahrung", 2),
+        ("No experience required", 0),
+        ("1-3 years of experience", 1),
+    ],
+)
+def test_min_experience(text, years):
+    assert (find_min_experience(text) or 0) == years
+
+
+def test_notes_when_nothing_found(vocab):
+    job = parse_job("We are a friendly team.", vocab)
+    assert set(job.notes) == {"no_skills", "no_experience", "no_languages"}

@@ -1,7 +1,9 @@
-streamlit>=1.50
-pandas
-numpy
-scikit-learn
-pypdf
-python-docx
-pytest
+# What TalentLens needs to run. Install with: pip install -r requirements.txt
+streamlit>=1.51,<2
+pandas>=2.0
+altair>=5.0
+babel>=2.14         # names of the world's languages in every language
+pypdf>=4.0          # reading PDF CVs
+python-docx>=1.1    # reading DOCX CVs
+striprtf>=0.0.26    # reading RTF CVs
+openpyxl>=3.1       # importing candidates from Excel

@@ -1,0 +1,20 @@
+# Run TalentLens on a server:
+#   1. Put the password in a file named .env next to this file:  TALENTLENS_PASSWORD=your-password
+#   2. docker compose up -d
+#   3. Open http://SERVER-ADDRESS:8501  (for use over the internet, put it behind HTTPS).
+# The candidate base is kept in the "talentlens-data" volume and survives restarts and updates.
+services:
+  talentlens:
+    build: .
+    ports:
+      - "8501:8501"
+    environment:
+      TALENTLENS_PASSWORD: ${TALENTLENS_PASSWORD:?Set TALENTLENS_PASSWORD in the .env file}
+      # Interface language when the browser's language is not available (en, ru, es, zh...).
+      TALENTLENS_LANGUAGE: ${TALENTLENS_LANGUAGE:-en}
+    volumes:
+      - talentlens-data:/data
+    restart: unless-stopped
+
+volumes:
+  talentlens-data:

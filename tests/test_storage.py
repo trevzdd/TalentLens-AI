@@ -1,81 +1,96 @@
-import pandas as pd
+import sqlite3
 
-from storage import CandidateBase
+import pytest
 
-
-def people(*names):
-    return pd.DataFrame(
-        {
-            "Name": list(names),
-            "Experience": [3] * len(names),
-            "Skills": ["Python"] * len(names),
-            "Languages": ["English"] * len(names),
-            "Status": [""] * len(names),
-            "Source": ["CV upload"] * len(names),
-        }
-    )
+from talentlens.storage import InvalidBackup, Store
 
 
-def test_add_assigns_ids_and_skips_duplicates(tmp_path):
-    base = CandidateBase(tmp_path / "b.sqlite")
-    assert base.add(people("Ann", "Bob")) == (2, 0)
-    assert base.add(people("Bob", "Cid")) == (1, 1)
-    df = base.load()
-    assert list(df["ID"]) == ["C0001", "C0002", "C0003"]
-    assert set(df["Status"]) == {"Applied"}
+@pytest.fixture
+def store(tmp_path):
+    return Store(tmp_path / "base.sqlite")
 
 
-def test_base_survives_reopening(tmp_path):
-    CandidateBase(tmp_path / "b.sqlite").add(people("Ann"))
-    assert len(CandidateBase(tmp_path / "b.sqlite")) == 1
+def add(store, **row):
+    ids, dups = store.add_candidates([{"name": "Ann Lee", "status": "Applied", **row}])
+    return ids, dups
 
 
-def test_apply_edits_changes_deletes_and_adds(tmp_path):
-    base = CandidateBase(tmp_path / "b.sqlite")
-    base.add(people("Ann", "Bob"))
-    before = base.load()
-    after = before.copy()
-    after.loc[0, "Skills"] = "Python, SQL"
-    after = after.drop(index=1)
-    after = pd.concat([after, people("Dan")], ignore_index=True)
-
-    assert base.apply_edits(before, after) == {"changed": 1, "deleted": 1, "added": 1}
-    df = base.load()
-    assert list(df["Name"]) == ["Ann", "Dan"]
-    assert df.loc[0, "Skills"] == "Python, SQL"
-    assert df.loc[1, "ID"] == "C0003"  # deleted IDs are not reused
+def test_add_and_read(store):
+    ids, dups = add(store, email="ann@example.com", skills="SQL", file_name="ann.pdf",
+                    file_data=b"%PDF", cv_text="Ann Lee SQL")
+    assert ids == ["C0001"] and dups == []
+    c = store.candidate("C0001")
+    assert c["name"] == "Ann Lee" and c["cv_text"] == "Ann Lee SQL" and c["has_file"]
+    assert store.cv_file("C0001") == ("ann.pdf", b"%PDF")
+    assert store.count() == 1
+    assert list(store.history("C0001")["status"]) == ["Applied"]
 
 
-def test_edits_keep_candidates_added_by_someone_else(tmp_path):
-    base = CandidateBase(tmp_path / "b.sqlite")
-    base.add(people("Ann"))
-    before = base.load()
-    base.add(people("Eve"))  # another HR user, meanwhile
-    after = before.copy()
-    after.loc[0, "Status"] = "Interview"
-    base.apply_edits(before, after)
-    assert list(base.load()["Name"]) == ["Ann", "Eve"]
+def test_duplicates_by_email_phone_or_name_and_file(store):
+    add(store, email="ann@example.com", phone="+1 415 555 0100", file_name="ann.pdf")
+    assert add(store, name="A. Lee", email="ANN@example.com")[0] == []
+    assert add(store, name="Other", phone="1 (415) 555-0100", email="x@y.z")[1] == [("Other", "C0001")]
+    assert add(store, name="Ann Lee", file_name="ann.pdf")[0] == []
+    assert add(store, name="Ann Lee", file_name="ann_2025.pdf", email="new@x.com")[0] == ["C0002"]
 
 
-def test_set_status_and_backup_restore(tmp_path):
-    base = CandidateBase(tmp_path / "b.sqlite")
-    base.add(people("Ann", "Bob"))
-    base.set_status(["C0002"], "Screening")
-    backup = base.load()
-
-    base.clear()
-    assert len(base) == 0
-    assert base.replace_all(backup.astype(str)) == 2
-    restored = base.load()
-    assert list(restored["ID"]) == ["C0001", "C0002"]
-    assert restored.loc[1, "Status"] == "Screening"
-    base.add(people("Cid"))
-    assert base.load()["ID"].iloc[-1] == "C0003"
+def test_status_changes_are_recorded(store):
+    add(store)
+    store.set_status(["C0001"], "Interview", vacancy_id="V001")
+    store.update_candidate("C0001", {"status": "Offer", "comment": "good"})
+    store.update_candidate("C0001", {"comment": "very good"})  # no status change, no history row
+    assert list(store.history("C0001")["status"]) == ["Applied", "Interview", "Offer"]
+    c = store.candidate("C0001")
+    assert c["vacancy_id"] == "V001" and c["comment"] == "very good"
 
 
-def test_file_wiped_while_running_starts_empty(tmp_path):
-    base = CandidateBase(tmp_path / "b.sqlite")
-    base.add(people("Ann"))
-    (tmp_path / "b.sqlite").unlink()
-    assert len(base) == 0
-    assert base.add(people("Bob")) == (1, 0)
+def test_vacancies(store):
+    vid = store.save_vacancy({"title": "Analyst", "must_skills": "SQL", "min_experience": "2"})
+    assert vid == "V001"
+    store.save_vacancy({"id": vid, "title": "Data Analyst", "state": "closed"})
+    v = store.vacancy(vid)
+    assert v["title"] == "Data Analyst" and v["state"] == "closed"
+    store.delete_vacancy(vid)
+    assert store.vacancies().empty
+
+
+def test_delete_candidates(store):
+    add(store)
+    store.delete_candidates(["C0001"])
+    assert store.count() == 0 and store.history().empty
+
+
+def test_custom_skills(store):
+    store.save_custom_skills({"Forklift": ["погрузчик", " "], "  Welding  ": []})
+    assert store.custom_skills() == {"Forklift": ["погрузчик"], "Welding": []}
+
+
+def test_backup_and_restore(store, tmp_path):
+    add(store, email="a@b.c")
+    backup = store.backup_bytes()
+    add(store, name="Bob", email="bob@b.c")
+    assert store.count() == 2
+    assert store.restore_bytes(backup) == 1
+    with pytest.raises(InvalidBackup):
+        store.restore_bytes(b"this is not a database")
+
+
+def test_wiped_file_is_recreated(store):
+    add(store)
+    store.path.unlink()
+    assert store.count() == 0
+    assert add(store)[0] == ["C0001"]
+
+
+def test_base_from_version_1(tmp_path):
+    path = tmp_path / "old.sqlite"
+    db = sqlite3.connect(path)
+    db.execute("CREATE TABLE candidates (id TEXT PRIMARY KEY, name TEXT, status TEXT, file TEXT, added TEXT)")
+    db.execute("CREATE TABLE meta (key TEXT PRIMARY KEY, value INTEGER)")
+    db.execute("INSERT INTO meta VALUES ('next_id', 3)")
+    db.execute("INSERT INTO candidates VALUES ('C0002', 'Old', 'Interview', 'old.pdf', '2026-01-01 10:00:00')")
+    db.commit()
+    db.close()
+    s = Store(path)
+    assert s.candidate("C0002")["file_name"] == "old.pdf"
+    assert s.add_candidates([{"name": "New"}])[0] == ["C0003"]  # numbers are never reused
