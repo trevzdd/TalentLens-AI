@@ -1,4 +1,8 @@
+import hmac
+import os
+from datetime import date
 from io import StringIO
+from pathlib import Path
 
 import pandas as pd
 import streamlit as st
@@ -26,8 +30,17 @@ from funnel import (
     stage_durations,
     time_to_hire,
 )
-from matching import WEIGHTS, rank_candidates, split_items
-from resume_parser import SUPPORTED_TYPES, parse_files
+from job_parser import parse_job, parse_job_file
+from matching import rank_candidates, split_items
+from resume_parser import (
+    LANGUAGE_NAMES,
+    SKILL_NAMES,
+    SUPPORTED_TYPES,
+    canonical_language,
+    canonical_skill,
+    parse_files,
+)
+from storage import CandidateBase
 from synthetic import generate_employees, generate_hiring_funnel
 
 
@@ -54,7 +67,7 @@ st.markdown("""
     /* Main layout */
     .block-container {
         max-width: 1450px;
-        padding-top: 2rem;
+        padding-top: 4rem;
         padding-bottom: 3rem;
     }
 
@@ -126,9 +139,48 @@ st.markdown("""
 
 
 # ---------------------------------------------------------
-# HEADER
+# SETTINGS AND LOGIN
 # ---------------------------------------------------------
 
+
+def setting(secret_name, env_name):
+    """A value from Streamlit secrets, or else from an environment variable."""
+    try:
+        value = st.secrets.get(secret_name)
+    except Exception:  # no secrets file at all
+        value = None
+    return value or os.environ.get(env_name)
+
+
+APP_PASSWORD = setting("app_password", "TALENTLENS_PASSWORD")
+DB_PATH = setting("db_path", "TALENTLENS_DB") or (
+    Path(__file__).parent / "candidate_base.sqlite"
+)
+
+
+def require_login():
+    """Stop the page here until the right password is entered (if one is set)."""
+    if not APP_PASSWORD or st.session_state.get("logged_in"):
+        return
+
+    st.title("TalentLens AI")
+
+    with st.form("login"):
+        password = st.text_input("Password", type="password")
+
+        if st.form_submit_button("Log in", type="primary"):
+            if hmac.compare_digest(
+                password.encode("utf-8"), str(APP_PASSWORD).encode("utf-8")
+            ):
+                st.session_state.logged_in = True
+                st.rerun()
+
+            st.error("Wrong password.")
+
+    st.stop()
+
+
+require_login()
 
 
 # ---------------------------------------------------------
@@ -173,49 +225,67 @@ def sample_or_generate(path, make_df):
     )
 
 
-CV_MODE = "Upload CV files (PDF, DOCX, TXT)"
+@st.cache_resource
+def get_base(path):
+    return CandidateBase(path)
 
 
-def pick_candidate_source():
-    """Like pick_source, plus a third option: CV files.
+base = get_base(str(DB_PATH))
 
-    Returns (source, is_sample, cv_files).
-    """
-    with st.sidebar.expander("Candidates", expanded=True):
-        mode = st.radio(
-            "Data source",
-            ["Built-in example dataset", "Upload your own CSV", CV_MODE],
-            key="cand_mode",
-        )
 
-        if mode == CV_MODE:
-            st.caption(
-                "Upload one or more CVs. Name, experience, skills and "
-                "languages are extracted automatically; check them on the "
-                "Recruitment tab."
-            )
-            files = st.file_uploader(
-                "Upload CV files",
-                type=SUPPORTED_TYPES,
-                accept_multiple_files=True,
-                key="cand_cvs",
-            )
-            return None, False, files or []
+def flash(message, where="base"):
+    """Show a message once, after the next rerun."""
+    st.session_state.setdefault(f"flash_{where}", []).append(message)
 
-        if mode == "Upload your own CSV":
-            st.caption("Required columns: " + ", ".join(REQUIRED_COLUMNS))
-            return st.file_uploader(
-                "Upload CSV file",
-                type="csv",
-                key="cand_file",
-            ), False, None
 
-        return sample_candidates_source(), True, None
+def show_flash(where):
+    for message in st.session_state.pop(f"flash_{where}", []):
+        st.success(message)
+
+
+def table_key(prefix, df):
+    """A widget key that changes whenever the table's content changes."""
+    if df.empty:
+        return f"{prefix}_empty"
+    return f"{prefix}_{int(pd.util.hash_pandas_object(df, index=False).sum())}"
+
+
+def added_message(added, skipped):
+    text = f"Added {added} candidate(s) to the base."
+    if skipped:
+        text += f" Skipped {skipped} already in the base."
+    return text
+
+
+CANDIDATE_COLUMNS = {
+    "Experience": st.column_config.NumberColumn(
+        "Experience", min_value=0, max_value=60, step=0.5, format="%.1f",
+        help="Years of work experience",
+    ),
+    "Skills": st.column_config.TextColumn(help="Comma-separated"),
+    "Languages": st.column_config.TextColumn(help="Comma-separated"),
+}
 
 
 @st.cache_data(show_spinner="Reading CV files...")
 def cached_parse_cvs(files):
     return parse_files(list(files))
+
+
+@st.cache_data(show_spinner="Scoring candidates...")
+def cached_rank(df, must, languages, min_exp, title, nice):
+    return rank_candidates(df, must, languages, min_exp, title, nice)
+
+
+def read_backup(file):
+    """Read a backup CSV made by the Download button (all columns as text)."""
+    file.seek(0)
+    df = pd.read_csv(file, dtype=str).fillna("")
+    df.columns = [c.strip() for c in df.columns]
+    missing = [c for c in REQUIRED_COLUMNS if c not in df.columns]
+    if missing:
+        raise ValueError("Missing required columns: " + ", ".join(missing))
+    return df
 
 
 def pick_source(label, sample_path, key, hint):
@@ -274,7 +344,19 @@ st.sidebar.divider()
 
 st.sidebar.subheader("Data sources")
 
-cand_src, cand_is_sample, cv_files = pick_candidate_source()
+st.sidebar.caption(f"Candidate base: {len(base)} candidates")
+
+if APP_PASSWORD:
+    if st.sidebar.button("Log out"):
+        st.session_state.logged_in = False
+        st.rerun()
+else:
+    st.sidebar.warning(
+        "No password is set, so anyone with the link can open the "
+        "candidate base. Set one before adding real CVs (see README)."
+    )
+
+st.sidebar.caption("Example data for the analytics tabs:")
 
 funnel_src, funnel_is_sample = pick_source(
     "Hiring funnel",
@@ -295,10 +377,13 @@ emp_src, emp_is_sample = pick_source(
 # TABS
 # ---------------------------------------------------------
 
-tab_pipe, tab_match, tab_funnel, tab_attr, tab_fair, tab_about = st.tabs(
+(
+    tab_base, tab_match, tab_pipe, tab_funnel, tab_attr, tab_fair, tab_about
+) = st.tabs(
     [
+        "Candidate base",
+        "Find candidates",
         "Recruitment",
-        "Talent matching",
         "Hiring analytics",
         "Attrition insights",
         "Fairness audit",
@@ -311,19 +396,36 @@ tab_pipe, tab_match, tab_funnel, tab_attr, tab_fair, tab_about = st.tabs(
 # RECRUITMENT ANALYTICS
 # ---------------------------------------------------------
 
-cand_df, cand_warn, cand_err = safe_load(
-    load_candidates,
-    cand_src,
-)
+# ---------------------------------------------------------
+# CANDIDATE BASE
+# ---------------------------------------------------------
 
-filtered = pd.DataFrame()
+with tab_base:
 
-with tab_pipe:
+    st.subheader("Candidate base")
 
-    st.subheader("Recruitment overview")
-    st.caption("Monitor candidate distribution and recruitment activity.")
+    st.caption(
+        "Every candidate HR adds is saved here and used on the other tabs."
+    )
 
-    if cv_files is not None:
+    show_flash("base")
+
+    upload_round = st.session_state.get("upload_round", 0)
+
+    def next_upload_round():
+        """Empty the upload boxes after their files were added."""
+        st.session_state.upload_round = upload_round + 1
+
+    st.markdown("**Add candidates from CV files**")
+
+    cv_files = st.file_uploader(
+        "Upload CVs (PDF, DOCX or TXT): one or many at once",
+        type=SUPPORTED_TYPES,
+        accept_multiple_files=True,
+        key=f"cv_files_{upload_round}",
+    )
+
+    if cv_files:
 
         cv_table, cv_problems = cached_parse_cvs(
             tuple((f.name, f.getvalue()) for f in cv_files)
@@ -334,60 +436,171 @@ with tab_pipe:
 
         if not cv_table.empty:
 
-            with st.expander(
-                f"Data extracted from {len(cv_table)} CV file(s): "
-                "check and correct",
-                expanded=True,
-            ):
-                st.caption(
-                    "Extraction is rule-based and can make mistakes. Edit "
-                    "any cell before matching; skills and languages are "
-                    "comma-separated. The Notes column says what to check. "
-                    "Select a row and press Delete to remove it."
-                )
-
-                # A new key per set of files, so old edits are not applied
-                # to a different upload.
-                editor_key = "cv_editor_" + str(
-                    hash(tuple(cv_table["File"]))
-                )
-
-                cv_edited = st.data_editor(
-                    cv_table,
-                    key=editor_key,
-                    hide_index=True,
-                    num_rows="dynamic",
-                    use_container_width=True,
-                    disabled=["File", "Notes"],
-                    column_config={
-                        "Experience": st.column_config.NumberColumn(
-                            "Experience", min_value=0, max_value=60,
-                            step=0.5, format="%.1f",
-                        ),
-                    },
-                )
-
-            cand_df, cand_warn, cand_err = safe_load(
-                load_candidates,
-                StringIO(cv_edited.to_csv(index=False)),
+            st.caption(
+                "Check what was read before adding. Extraction is "
+                "rule-based and can make mistakes: edit any cell, or "
+                "select a row and press Delete to leave it out. The Notes "
+                "column says what to check."
             )
 
-    if cand_err:
-        st.error(f"Could not read candidates file: {cand_err}")
+            cv_table = cv_table.drop(columns="ID")
 
-    elif cand_df is None:
-        st.info(
-            "Upload CV files or a candidates CSV, "
-            "or select the built-in example dataset."
+            cv_edited = st.data_editor(
+                cv_table,
+                key=table_key("cv_editor", cv_table),
+                hide_index=True,
+                num_rows="dynamic",
+                width="stretch",
+                disabled=["File", "Notes"],
+                column_config=CANDIDATE_COLUMNS,
+            )
+
+            if st.button(
+                f"Add {len(cv_edited)} candidate(s) to the base",
+                type="primary",
+                disabled=cv_edited.empty,
+            ):
+                flash(added_message(*base.add(cv_edited)))
+                next_upload_round()
+                st.rerun()
+
+    with st.expander("Other ways to add candidates"):
+
+        csv_file = st.file_uploader(
+            "Import a table of candidates (CSV)",
+            type="csv",
+            key=f"cand_csv_{upload_round}",
+            help="Required columns: " + ", ".join(REQUIRED_COLUMNS),
         )
 
-    elif cand_df.empty:
-        st.warning("The candidates dataset is empty.")
+        if csv_file is not None and st.button("Import this table"):
+
+            csv_df, csv_warn, csv_err = safe_load(load_candidates, csv_file)
+
+            if csv_err:
+                st.error(f"Could not read the table: {csv_err}")
+
+            else:
+                for warning in csv_warn:
+                    flash(warning)
+                flash(added_message(*base.add(csv_df)))
+                next_upload_round()
+                st.rerun()
+
+        st.caption("To try the platform without real CVs:")
+
+        if st.button("Add 10 example candidates (fictional people)"):
+            sample_df, _ = load_candidates(sample_candidates_source())
+            flash(added_message(*base.add(sample_df)))
+            st.rerun()
+
+    cand_df = base.load()
+    cand_warn = []
+
+    st.divider()
+
+    st.markdown(f"**Saved candidates: {len(cand_df)}**")
+
+    if cand_df.empty:
+
+        st.info(
+            "The base is empty. Upload CVs above, or add the example "
+            "candidates to try the platform."
+        )
 
     else:
 
-        for warning in cand_warn:
-            st.warning(warning)
+        st.caption(
+            "Edit any cell, change a status, or select rows and press "
+            "Delete. Changes are kept only after you press Save changes."
+        )
+
+        base_edited = st.data_editor(
+            cand_df,
+            key=table_key("base_editor", cand_df),
+            hide_index=True,
+            num_rows="dynamic",
+            width="stretch",
+            disabled=["ID", "File", "Notes", "Added"],
+            column_config={
+                **CANDIDATE_COLUMNS,
+                "Status": st.column_config.SelectboxColumn(
+                    options=STATUS_ORDER,
+                ),
+            },
+        )
+
+        if st.button("Save changes", type="primary"):
+            r = base.apply_edits(cand_df, base_edited)
+            flash(
+                f"Saved: {r['changed']} changed, {r['deleted']} deleted, "
+                f"{r['added']} added."
+            )
+            st.rerun()
+
+    with st.expander("Backup and restore"):
+
+        st.caption(
+            "Download a backup now and then. On free hosting such as "
+            "Streamlit Community Cloud, files saved by the app can be "
+            "wiped when the app restarts; a backup brings everything back."
+        )
+
+        if not cand_df.empty:
+            st.download_button(
+                "Download a backup (CSV)",
+                cand_df.to_csv(index=False).encode("utf-8"),
+                f"candidate_base_{date.today():%Y-%m-%d}.csv",
+                "text/csv",
+            )
+
+        backup = st.file_uploader(
+            "Restore from a backup file (CSV)",
+            type="csv",
+            key=f"backup_{upload_round}",
+        )
+
+        if backup is not None and st.button(
+            "Replace the whole base with this backup"
+        ):
+            try:
+                restored = base.replace_all(read_backup(backup))
+            except Exception as error:
+                st.error(f"Could not read the backup: {error}")
+            else:
+                flash(f"Restored {restored} candidate(s) from the backup.")
+                next_upload_round()
+                st.rerun()
+
+        if not cand_df.empty:
+
+            sure = st.checkbox("I want to delete every candidate")
+
+            if st.button("Delete all candidates", disabled=not sure):
+                base.clear()
+                flash("All candidates were deleted.")
+                st.rerun()
+
+
+# ---------------------------------------------------------
+# RECRUITMENT ANALYTICS
+# ---------------------------------------------------------
+
+filtered = pd.DataFrame()
+
+with tab_pipe:
+
+    st.subheader("Recruitment overview")
+    st.caption("Monitor candidate distribution and recruitment activity.")
+
+    if cand_df.empty:
+
+        st.info(
+            "The candidate base is empty. Add candidates on the "
+            "Candidate base tab."
+        )
+
+    else:
 
         with st.expander("Filter recruitment data", expanded=True):
 
@@ -504,7 +717,7 @@ with tab_pipe:
             st.dataframe(
                 filtered,
                 hide_index=True,
-                use_container_width=True,
+                width="stretch",
             )
 
             st.download_button(
@@ -516,109 +729,328 @@ with tab_pipe:
 
 
 # ---------------------------------------------------------
-# TALENT MATCHING
+# FIND CANDIDATES (MATCHING)
 # ---------------------------------------------------------
+
+JOB_FIELDS = {
+    "job_title": "",
+    "must_skills": [],
+    "nice_skills": [],
+    "job_languages": [],
+    "min_exp": 0.0,
+}
+
+for field, empty in JOB_FIELDS.items():
+    st.session_state.setdefault(field, empty)
+
+
+def extract_requirements():
+    """Button callback: fill the requirement fields from a job description."""
+    file = st.session_state.get("jd_file")
+    text = st.session_state.get("jd_text", "")
+
+    try:
+        if file is not None:
+            job = parse_job_file(file.name, file.getvalue())
+        elif text.strip():
+            job = parse_job(text)
+        else:
+            st.session_state.job_notes = [
+                "Paste a job description or upload a file first."
+            ]
+            return
+    except ValueError as error:
+        st.session_state.job_notes = [f"Could not read {file.name}: {error}"]
+        return
+
+    st.session_state.job_title = job["title"] or st.session_state.job_title
+    st.session_state.must_skills = job["must_skills"]
+    st.session_state.nice_skills = job["nice_skills"]
+    st.session_state.job_languages = job["languages"]
+    st.session_state.min_exp = float(job["min_experience"])
+    st.session_state.job_notes = (
+        ["Requirements filled in. Check them below and adjust if needed."]
+        + [note[0].upper() + note[1:] + "." for note in job["notes"]]
+    )
+
+
+def clear_requirements():
+    for field, empty in JOB_FIELDS.items():
+        st.session_state[field] = empty
+    st.session_state.job_notes = []
+
 
 with tab_match:
 
-    st.subheader("Talent matching engine")
+    st.subheader("Find candidates for a job")
 
     st.caption(
-        "Compare candidate profiles with job requirements using "
-        "a transparent weighted scoring approach."
+        "Describe the job and the platform ranks every candidate in the "
+        "base. The score is rule-based and every point is shown, so you "
+        "can see why someone ranks high or low."
     )
 
-    st.info(
-        "Matching uses predefined weights for skills, languages "
-        "and experience. It is rule-based, not a trained AI model."
-    )
+    show_flash("match")
 
-    if cand_df is None or cand_df.empty:
+    if cand_df.empty:
 
-        st.info("Load candidate data to start matching.")
+        st.info(
+            "The candidate base is empty. Add candidates on the "
+            "Candidate base tab first."
+        )
 
     else:
 
-        job_title = st.text_input(
-            "Position title",
-            "Data Analyst",
+        st.markdown("**1. Job requirements**")
+
+        nothing_set = not (
+            st.session_state.must_skills
+            or st.session_state.nice_skills
+            or st.session_state.job_languages
+            or st.session_state.min_exp
         )
 
-        all_skills = sorted({
-            skill
-            for value in cand_df["Skills"]
-            for skill in split_items(value)
-        })
+        with st.expander(
+            "Fill in automatically from a job description",
+            expanded=nothing_set,
+        ):
+            st.text_area(
+                "Paste the job description",
+                key="jd_text",
+                height=180,
+                placeholder=(
+                    "Data Analyst\n"
+                    "Requirements: 2+ years of experience, SQL, Python, "
+                    "English B2\n"
+                    "Nice to have: Power BI"
+                ),
+            )
 
-        all_languages = sorted({
-            language
+            st.file_uploader(
+                "...or upload it as a file (PDF, DOCX or TXT)",
+                type=SUPPORTED_TYPES,
+                key="jd_file",
+                help="If both are given, the file is used.",
+            )
+
+            st.button(
+                "Extract requirements",
+                type="primary",
+                on_click=extract_requirements,
+            )
+
+        for note in st.session_state.get("job_notes", []):
+            st.caption("• " + note)
+
+        base_skills = {
+            canonical_skill(s)
+            for value in cand_df["Skills"]
+            for s in split_items(value)
+        }
+        base_langs = {
+            canonical_language(s)
             for value in cand_df["Languages"]
-            for language in split_items(value)
-        })
+            for s in split_items(value)
+        }
+
+        skill_options = sorted(
+            set(SKILL_NAMES) | base_skills
+            | set(st.session_state.must_skills)
+            | set(st.session_state.nice_skills),
+            key=str.lower,
+        )
+        language_options = sorted(
+            set(LANGUAGE_NAMES) | base_langs
+            | set(st.session_state.job_languages),
+            key=str.lower,
+        )
+
+        st.text_input("Position title", key="job_title")
 
         col1, col2 = st.columns(2)
 
-        with col1:
-            req_skills = st.multiselect(
-                "Required skills",
-                all_skills,
-                default=[
-                    s for s in ["Python", "SQL"]
-                    if s in all_skills
-                ],
-            )
-
-        with col2:
-            req_langs = st.multiselect(
-                "Required languages",
-                all_languages,
-                default=[
-                    s for s in ["English"]
-                    if s in all_languages
-                ],
-            )
-
-        min_exp = st.number_input(
-            "Minimum experience (years)",
-            min_value=0,
-            max_value=30,
-            value=2,
+        col1.multiselect(
+            "Must-have skills",
+            skill_options,
+            key="must_skills",
+            accept_new_options=True,
+            help="Type to search, or type a new skill and press Enter.",
         )
 
-        if st.button(
-            "Analyze candidate matches",
-            type="primary",
-        ):
+        col2.multiselect(
+            "Nice-to-have skills",
+            skill_options,
+            key="nice_skills",
+            accept_new_options=True,
+            help="They add a few points but are not required.",
+        )
 
-            if filtered.empty:
+        col3, col4 = st.columns(2)
 
-                st.warning(
-                    "No candidates match the current recruitment filters."
+        col3.multiselect(
+            "Required languages",
+            language_options,
+            key="job_languages",
+            accept_new_options=True,
+        )
+
+        col4.number_input(
+            "Minimum experience (years)",
+            min_value=0.0,
+            max_value=40.0,
+            step=0.5,
+            format="%.1f",
+            key="min_exp",
+        )
+
+        st.button("Clear requirements", on_click=clear_requirements)
+
+        st.markdown("**2. Shortlist settings**")
+
+        s1, s2, s3 = st.columns(3)
+
+        excluded = s1.multiselect(
+            "Leave out candidates with status",
+            STATUS_ORDER + sorted(set(cand_df["Status"]) - set(STATUS_ORDER)),
+            key="match_excluded",
+            help="For example Hired or Rejected.",
+        )
+
+        min_score = s2.slider(
+            "Minimum match score (%)",
+            0, 100, 50, step=5,
+            key="min_score",
+        )
+
+        top_n = s3.number_input(
+            "Show at most",
+            min_value=1, max_value=1000, value=20,
+            key="top_n",
+        )
+
+        only_must = st.checkbox(
+            "Only candidates who have every must-have skill",
+            key="only_must",
+        )
+
+        st.markdown("**3. Shortlist**")
+
+        must = st.session_state.must_skills
+        nice = st.session_state.nice_skills
+        langs = st.session_state.job_languages
+        min_exp = st.session_state.min_exp
+        job_title = st.session_state.job_title
+
+        pool = cand_df[~cand_df["Status"].isin(excluded)]
+
+        if not (must or nice or langs or min_exp):
+
+            st.info(
+                "Add at least one requirement above (a skill, a language "
+                "or minimum experience) to rank the candidates."
+            )
+
+        elif pool.empty:
+
+            st.info("Every candidate has a status you left out.")
+
+        else:
+
+            ranked = cached_rank(
+                pool, list(must), list(langs), float(min_exp),
+                job_title, list(nice),
+            )
+
+            shown = ranked[ranked["Match score (%)"] >= min_score]
+            below = len(ranked) - len(shown)
+
+            if only_must:
+                shown = shown[shown["Has all must-have skills"]]
+
+            no_must = len(ranked) - below - len(shown)
+            shown = shown.head(int(top_n)).reset_index(drop=True)
+
+            summary = (
+                f"{len(shown)} of {len(pool)} candidates shown. "
+                f"{below} below the minimum score"
+            )
+            if only_must:
+                summary += f", {no_must} missing a must-have skill"
+            st.caption(summary + ".")
+
+            if shown.empty:
+
+                st.info(
+                    "Nobody meets these settings. Lower the minimum "
+                    "score or relax the requirements."
                 )
 
             else:
 
-                results = rank_candidates(
-                    filtered,
-                    req_skills,
-                    req_langs,
-                    min_exp,
-                    job_title,
-                )
-
-                st.markdown("**Matching results**")
-
-                st.dataframe(
-                    results,
+                picked = st.data_editor(
+                    shown.assign(Select=False)[
+                        ["Select"] + list(shown.columns)
+                    ],
+                    key=table_key("shortlist", shown),
                     hide_index=True,
-                    use_container_width=True,
+                    width="stretch",
+                    disabled=list(shown.columns),
+                    column_config={
+                        "Select": st.column_config.CheckboxColumn(
+                            help="Tick candidates to move them to the "
+                            "next stage",
+                        ),
+                        "Match score (%)": st.column_config.ProgressColumn(
+                            min_value=0, max_value=100, format="%.0f",
+                        ),
+                    },
                 )
+
+                selected = picked.loc[picked["Select"], "ID"].tolist()
+
+                a1, a2 = st.columns([1, 1])
+
+                new_status = a1.selectbox(
+                    "Move selected candidates to",
+                    STATUS_ORDER,
+                    index=STATUS_ORDER.index("Screening"),
+                )
+
+                a2.write("")
+                a2.write("")
+
+                if a2.button(
+                    f"Update {len(selected)} selected candidate(s)",
+                    disabled=not selected,
+                ):
+                    base.set_status(selected, new_status)
+                    flash(
+                        f"Moved {len(selected)} candidate(s) to "
+                        f"{new_status}.",
+                        "match",
+                    )
+                    st.rerun()
 
                 st.download_button(
-                    "Download matching results",
-                    results.to_csv(index=False).encode("utf-8"),
-                    "talent_matching_results.csv",
+                    "Download the shortlist (CSV)",
+                    shown.to_csv(index=False).encode("utf-8"),
+                    "shortlist.csv",
                     "text/csv",
+                )
+
+            with st.expander("How the score works"):
+                st.markdown(
+                    "- Must-have skills: up to **60** points, shared "
+                    "equally between the skills.\n"
+                    "- Nice-to-have skills: up to **10** points.\n"
+                    "- Languages: up to **20** points.\n"
+                    "- Minimum experience met: **10** points.\n\n"
+                    "Only the parts you fill in count. Their points are "
+                    "scaled so the total is always out of 100: if no "
+                    "language is required, nobody gets language points "
+                    "for free. Names are normalised, so 'MS Excel' in a "
+                    "CV counts as 'Excel'. The weights are a design "
+                    "choice, not learned from data."
                 )
 
 
@@ -705,7 +1137,7 @@ with tab_funnel:
             st.dataframe(
                 sc,
                 hide_index=True,
-                use_container_width=True,
+                width="stretch",
             )
 
         st.markdown("**Time between recruitment stages**")
@@ -713,7 +1145,7 @@ with tab_funnel:
         st.dataframe(
             stage_durations(fdf),
             hide_index=True,
-            use_container_width=True,
+            width="stretch",
         )
 
         st.markdown("**Performance by recruitment source**")
@@ -723,7 +1155,7 @@ with tab_funnel:
         st.dataframe(
             bs,
             hide_index=True,
-            use_container_width=True,
+            width="stretch",
         )
 
         st.bar_chart(
@@ -812,7 +1244,7 @@ with tab_attr:
                 "Value": list(metrics.values()),
             }),
             hide_index=True,
-            use_container_width=True,
+            width="stretch",
         )
 
         if metrics["Accuracy"] < metrics[
@@ -846,7 +1278,7 @@ with tab_attr:
                     "Actually left",
                 ],
             ),
-            use_container_width=True,
+            width="stretch",
         )
 
         st.markdown("**Model feature coefficients**")
@@ -860,7 +1292,7 @@ with tab_attr:
         st.dataframe(
             importance,
             hide_index=True,
-            use_container_width=True,
+            width="stretch",
         )
 
         st.caption(
@@ -932,7 +1364,7 @@ with tab_fair:
             st.dataframe(
                 report,
                 hide_index=True,
-                use_container_width=True,
+                width="stretch",
             )
 
             ratio = flag_rate_ratio(report)
@@ -993,12 +1425,14 @@ with tab_about:
 
     ### Core capabilities
 
-    - **CV upload:** read PDF, DOCX and TXT resumes and extract
-      name, experience, skills and languages for review.
+    - **Candidate base:** upload PDF, DOCX and TXT resumes; name,
+      experience, skills and languages are extracted for review and
+      saved. Backup and restore as CSV.
+    - **Find candidates:** paste or upload a job description, get the
+      requirements extracted, and a ranked shortlist with every point
+      explained.
     - **Recruitment analytics:** candidate pipeline monitoring,
       filtering and source distribution.
-    - **Talent matching:** transparent, weighted candidate-to-job
-      matching based on skills, languages and experience.
     - **Hiring analytics:** recruitment funnel conversion,
       stage progression and time-to-hire.
     - **Attrition analytics:** logistic regression and model evaluation.

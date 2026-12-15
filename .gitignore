@@ -1,0 +1,9 @@
+# Saved candidate base (contains personal data)
+candidate_base.sqlite
+*.sqlite
+
+# Local secrets such as the app password
+.streamlit/secrets.toml
+
+__pycache__/
+.pytest_cache/

@@ -1,6 +1,6 @@
 # TalentLens
 
-An HR analytics dashboard built with Python, pandas, scikit-learn and Streamlit. It covers five things a people-analytics team does: describing a recruitment pipeline, matching candidates to a job, measuring a hiring funnel, predicting attrition with honest evaluation, and auditing that prediction for group differences.
+An HR platform built with Python, pandas, scikit-learn and Streamlit. HR keeps a base of candidates built from uploaded CVs, describes a job (or pastes the job description), and gets a ranked shortlist in which every point of the score is explained. Around that it covers the rest of a people-analytics workflow: the recruitment pipeline, the hiring funnel, an attrition model with honest evaluation, and a fairness audit of that model.
 
 **Live demo:** https://talentlens-ai-edgf9fzr9kcat9shpsefqy.streamlit.app
 
@@ -10,9 +10,9 @@ An HR analytics dashboard built with Python, pandas, scikit-learn and Streamlit.
 
 | Tab | What it does | Method |
 |---|---|---|
-| CV upload (sidebar) | Upload PDF, DOCX or TXT resumes; name, experience, skills and languages are extracted into an editable table for HR to check | Rule-based: skill and language dictionary (English and Russian), patterns for stated experience or job dates |
-| Pipeline | Filter candidates, see current status and source mix, export CSV | pandas |
-| Job matching | Rank candidates for a job, with points per part and missing skills | Transparent rule-based score (skills 70, languages 20, experience 10). No ML; weights are my assumption |
+| Candidate base | Upload PDF, DOCX or TXT CVs; name, experience, skills and languages are extracted for HR to check, then saved. Edit candidates and statuses, import a CSV, back up and restore | Rule-based extraction: skill and language dictionary (English and Russian), patterns for stated experience or job dates. SQLite file |
+| Find candidates | Paste or upload a job description: must-have skills, nice-to-have skills, languages and minimum experience are filled in automatically and can be edited. Ranked shortlist with minimum score and top N; move selected candidates to the next stage | Transparent rule-based score (must-have 60, nice-to-have 10, languages 20, experience 10; only the parts the job asks for count, rescaled to 100). No ML; weights are my assumption |
+| Recruitment | Filter candidates, see current status and source mix, export CSV | pandas |
 | Hiring funnel | Stage-to-stage conversion, days between stages, time-to-hire, results by source | Computed from stage dates |
 | Attrition model | Predict who may leave; test metrics, confusion matrix, drivers | Logistic regression, stratified split, 5-fold CV, class weights |
 | Fairness audit | Compare flag rate, true/false positive rate by gender or age group | Group metrics + flag-rate ratio (0.8 screening threshold) |
@@ -21,18 +21,27 @@ An HR analytics dashboard built with Python, pandas, scikit-learn and Streamlit.
 
 - **Honest evaluation.** On the synthetic data the model scores ROC AUC about 0.8, but its *accuracy* (about 0.70) is below the baseline of always predicting "stays" (about 0.86), because leavers are a minority. The app shows both and explains why accuracy alone misleads.
 - **Protected attributes are not features.** Gender and Age are excluded from the model and used only in the fairness audit.
-- **Reproducible.** Fixed random seeds, 25 unit tests.
+- **No free points.** A part of the job with no requirement (say, no language) is left out of the score instead of giving everyone full marks for it.
+- **HR checks the machine.** Whatever is read from a CV or a job description is shown in an editable form before it is used.
+- **Reproducible.** Fixed random seeds, unit tests in `tests/`.
 - **Bring your own data.** Every tab accepts a CSV upload. The attrition tab works with the public *IBM HR Analytics Employee Attrition* file (check its licence): column names already match. Real data usually gives a much weaker model than the synthetic demo.
 
 ## CSV formats
 
-**Candidates:** `ID, Name, Experience, Skills, Languages, Status, Source` (Skills and Languages comma-separated)
+**Candidates** (import on the *Candidate base* tab): `Name, Experience, Skills, Languages, Status, Source`, plus an `ID` column which is replaced by the base's own IDs (Skills and Languages comma-separated). A backup downloaded from the app has the same columns plus `File, Notes, Added`.
 
-**CV files** (instead of the candidates CSV): PDF, DOCX or TXT, one CV per file. Choose *Upload CV files* under *Candidates* in the sidebar. Examples are in `sample_cvs/`. Scanned PDFs (images without text) and old `.doc` files are not supported.
+**CV files and job descriptions:** PDF, DOCX or TXT, one CV per file. Examples are in `sample_cvs/`. Scanned PDFs (images without text) and old `.doc` files are not supported.
 
 **Hiring funnel:** `CandidateID, Source, Applied_Date, Screening_Date, Interview_Date, Offer_Date, Hired_Date` (dates `YYYY-MM-DD`, empty if the stage was not reached)
 
 **Employees:** `Attrition (Yes/No), MonthlyIncome, YearsAtCompany, YearsSinceLastPromotion, DistanceFromHome, JobSatisfaction, WorkLifeBalance, OverTime, Department`. Optional for the audit: `Gender, Age`.
+
+## How HR uses it
+
+1. **Candidate base** tab: upload CVs (several at once). Check the extracted table, fix anything wrong, press *Add to the base*. To try the app without real CVs, open *Other ways to add candidates* and add the 10 fictional example candidates.
+2. **Find candidates** tab: paste the job description or upload it as a file and press *Extract requirements*. Check the must-have skills, nice-to-have skills, languages and minimum experience; any skill can be typed in.
+3. Set the minimum score and how many candidates to show. Tick the ones you want and move them to *Screening* (or another stage).
+4. Now and then, download a backup on the *Candidate base* tab.
 
 ## Run locally
 
@@ -40,13 +49,23 @@ An HR analytics dashboard built with Python, pandas, scikit-learn and Streamlit.
 pip install -r requirements.txt
 streamlit run app.py
 pytest
-python scripts/make_sample_data.py   # regenerate the synthetic datasets
 ```
+
+## Password and where data is kept
+
+CVs contain personal data, so set a password before adding real candidates. Without one, the app shows a warning and anyone with the link can open the base.
+
+- **Locally:** create `.streamlit/secrets.toml` with the line `app_password = "your-password"` (this file is ignored by git), or set the environment variable `TALENTLENS_PASSWORD`.
+- **Streamlit Community Cloud:** open the app's *Settings → Secrets* and add the same line.
+
+The candidate base is a SQLite file, `candidate_base.sqlite`, next to `app.py` (ignored by git). Another location can be set with `db_path` in the secrets or the `TALENTLENS_DB` environment variable. On Streamlit Community Cloud the app's files are not permanent: the base can be wiped when the app restarts or is redeployed. Download a backup regularly and restore it on the *Candidate base* tab if needed; for permanent storage, run the app on your own server or connect a hosted database.
 
 ## Structure
 
 ```
 app.py          Streamlit interface (tabs)
+storage.py      saved candidate base (SQLite)
+job_parser.py   reads a job description into requirements
 matching.py     rule-based match score
 funnel.py       funnel conversion and time-to-hire
 attrition.py    attrition model and evaluation
@@ -54,8 +73,6 @@ fairness.py     group fairness metrics
 resume_parser.py  reads CV files and extracts candidate fields
 synthetic.py    synthetic data generators
 data.py         candidate CSV loading and validation
-data/           synthetic CSVs
-scripts/        data regeneration
 sample_cvs/     example CVs (fictional people) to try the upload
 tests/          unit tests
 ```
@@ -64,8 +81,10 @@ tests/          unit tests
 
 - Synthetic data; metrics are not evidence about real organisations.
 - Funnel conversion needs stage dates; "Pipeline" shows current status only.
-- CV reading is rule-based: it finds only skills and languages from its dictionary (`resume_parser.py`), and the name and experience can be wrong. That is why the extracted table is editable. Uploaded CVs are not saved anywhere: reloading the page clears them.
-- Matching is exact text matching: "Excel" and "MS Excel" are different skills.
+- Reading CVs and job descriptions is rule-based: it finds only skills and languages from its dictionary (`resume_parser.py`), and the name and experience can be wrong. That is why the extracted tables are editable. To recognise a new skill or spelling, add it to the dictionary.
+- Skill names are matched through that dictionary ("MS Excel" = "Excel"), but related skills are not: "Power BI" does not count towards "Tableau". Language levels (B1, C1) are not compared.
+- The CV files themselves are not stored, only the extracted fields.
+- The interface is in English (CVs and job descriptions can be in English or Russian).
 - Removing Gender and Age does not guarantee fairness: other columns can act as proxies.
 - The fairness audit checks one attribute at a time on one test split and uses a rule of thumb (0.8), not a legal test.
 - Associations are not causes: overtime may be a symptom of a problem, not the reason people leave.

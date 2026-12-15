@@ -323,6 +323,31 @@ def find_experience(text: str, sections: dict[str, str], today: date | None = No
     return 0.0, "not found"
 
 
+def _canonical(value: str, dictionary: dict[str, list[re.Pattern]]) -> str:
+    text = " ".join(str(value).split())
+    if not text:
+        return ""
+    for name, patterns in dictionary.items():
+        if text.lower() == name.lower() or any(p.fullmatch(text) for p in patterns):
+            return name
+    found = find_terms(text, dictionary)
+    return found[0] if len(found) == 1 else text
+
+
+def canonical_skill(value: str) -> str:
+    """'MS Excel' -> 'Excel', 'Advanced Excel' -> 'Excel'; unknown skills are kept as typed."""
+    return _canonical(value, _SKILL_RE)
+
+
+def canonical_language(value: str) -> str:
+    """'английский' -> 'English'; unknown languages are kept as typed."""
+    return _canonical(value, _LANG_RE)
+
+
+SKILL_NAMES = list(SKILLS)
+LANGUAGE_NAMES = list(LANGUAGES)
+
+
 def parse_resume(text: str, filename: str, today: date | None = None) -> dict:
     """Turn the text of one CV into a candidate row plus notes for HR."""
     sections = split_sections(text)
