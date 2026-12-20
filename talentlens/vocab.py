@@ -343,14 +343,14 @@ _LEVEL_WORDS = [
     ("B2", [
         r"upper[- ]intermediate", r"выше средн\w*", r"вище середн\w*", r"professional working(?: proficiency)?",
         r"very good", r"очень хорош\w*", r"juda yaxshi", r"жуда яхши", r"جيد جد[اًا]+", r"sehr gut\w*",
-        r"muy bien", r"tr[èe]s bon\w*", r"çok iyi",
+        r"muy bien", r"tr[èe]s bon\w*", r"(?<!çok )iyi(?: derecede| seviye\w*)?",
     ]),
     ("A2", [
         r"pre[- ]intermediate", r"ниже средн\w*", r"нижче середн\w*", r"elementary(?: proficiency)?",
         r"элементарн\w*", r"со словар\w*", r"lug['‘ʻ’]at (?:bilan|yordamida)", r"луғат (?:билан|[её]рдамида)",
     ]),
     ("C1", [
-        r"full professional(?: proficiency)?", r"excellent", r"отличн\w*", r"a['‘ʻ’]lo", r"аъло", r"ممتاز",
+        r"full professional(?: proficiency)?", r"excellent", r"отличн\w*", r"a['‘ʻ’]lo", r"аъло", r"ممتاز", r"çok iyi",
         r"fluent\w*", r"proficient", r"advanced", r"свободн\w*", r"продвинут\w*",
         r"вільн\w*", r"еркін", r"erkin", r"эркин", r"flie(?:ß|ss)end", r"verhandlungssicher", r"courant",
         r"fluid[oa]", r"fluente", r"avanzado", r"avançado", r"avanzato", r"akıcı", r"ileri(?: seviye)?",

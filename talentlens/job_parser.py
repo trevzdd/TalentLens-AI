@@ -17,7 +17,7 @@ NICE = re.compile(
     r"preferred|desirable|bonus points|advantage|"
     r"желательно|будет плюсом|будет преимуществом|преимуществом будет|"
     r"приветствуется|плюсом будет|дополнительным плюсом|"
-    r"бажано|буде плюсом|буде перевагою|артықшылық|qo['‘ʻ]shimcha afzallik|afzallik|"
+    r"бажано|буде плюсом|буде перевагою|артықшылы\w*|qo['‘ʻ’]shimcha afzallik|afzallik|афзаллик|"
     r"deseable|valorable|se valorar[áa]|ser[áa] un plus|un plus|souhait[ée]|appr[ée]ci[ée]|un atout|"
     r"w[üu]nschenswert|von vorteil|ein plus|desej[áa]vel|diferencial|ser[áa] um diferencial|"
     r"gradit[oa]|costituisce (?:un )?titolo preferenziale|tercih sebebi|tercihen|artı|mile widziane|"
@@ -40,7 +40,8 @@ OTHER_HEADING = re.compile(
     re.IGNORECASE,
 )
 TITLE_LABEL = re.compile(
-    r"^\s*(?:job title|position|role|vacancy|должность|вакансия|позиция|посада|вакансія|lavozim|"
+    r"^\s*(?:job title|position|role|vacancy|должность|вакансия|позиция|посада|вакансія|lavozim|лавозим|"
+    r"vakansiya|вакансия|бос орын|бос жұмыс орны|лауазым|bo['‘ʻ’]sh ish o['‘ʻ’]rni|бўш иш ўрни|vaga|"
     r"puesto|cargo|poste|stelle|position|posizione|pozisyon|stanowisko|posisi|职位|岗位|職種|직무)"
     r"\s*[:：\-–—]\s*(.+)$",
     re.IGNORECASE | re.MULTILINE,
@@ -58,22 +59,23 @@ _RANGE = r"(?:\s*(?:-|–|—|to|до)\s*\d+)?"
 _YEARS = r"\+?\s*(?:years?|yrs?)"
 _LET = r"\+?\s*(?:год\w*|лет)"
 _YEARS_WORDS = (
-    r"(?:años|ans|jahre?n?|anos|anni|y[ıi]l|lat|років|рок\w*|жыл\w*|yil\w*|tahun|سنوات|साल|वर्ष)"
+    r"(?:años|ans|jahre?n?|anos|anni|y[ıi]l|lat|років|рок\w*|жыл\w*|yil\w*|йил\w*|tahun|سنوات|साल|वर्ष)"
 )
 _EXPERIENCE_WORDS = (
     r"(?:experiencia|expérience|experiência|esperienza|berufserfahrung|erfahrung|deneyim\w*|"
-    r"doświadczeni\w*|досвід\w*|тәжірибе\w*|tajriba\w*|pengalaman|خبرة|अनुभव)"
+    r"doświadczeni\w*|досвід\w*|тәжірибе\w*|tajriba\w*|тажриба\w*|pengalaman|خبرة|अनुभव)"
 )
 MIN_EXPERIENCE = [
     # "al menos 3 años", "minimum 3 ans", "mindestens 3 Jahre", "pelo menos 3 anos",
     # "almeno 3 anni", "en az 3 yıl", "co najmniej 3 lata", "щонайменше 3 роки", "minimal 3 tahun"
     re.compile(
         rf"(?:al menos|m[íi]nim[oa](?: de)?|au moins|minimum|mindestens|pelo menos|almeno|en az|"
-        rf"co najmniej|minimum|щонайменше|не менше|kamida|minimal)\s*{_N}\+?\s*{_YEARS_WORDS}",
+        rf"co najmniej|minimum|щонайменше|не менше|kamida|камида|кемінде|кем дегенде|minimal)\s*{_N}\+?\s*{_YEARS_WORDS}",
         re.I,
     ),
     # "4 años de experiencia", "experiencia mínima de 4 años", "3 Jahre Berufserfahrung", "досвід від 2 років"
-    re.compile(rf"{_N}{_RANGE}\+?\s*{_YEARS_WORDS}\s+(?:de\s+|d['’]\s*)?{_EXPERIENCE_WORDS}", re.I),
+    # "2 жыл жұмыс тәжірибесі", "3 yillik ish tajribasi": a word or two may come in between
+    re.compile(rf"{_N}{_RANGE}\+?\s*{_YEARS_WORDS}\s+(?:de\s+|d['’]\s*)?(?:\w+\s+){{0,2}}?{_EXPERIENCE_WORDS}", re.I),
     re.compile(rf"{_EXPERIENCE_WORDS}[^\n\d]{{0,40}}?{_N}{_RANGE}\+?\s*{_YEARS_WORDS}", re.I),
     re.compile(rf"{_N}\s*年以上", re.I),
     re.compile(rf"(?:经验|経験|경력)\s*[:：]?\s*{_N}\s*(?:年|년)", re.I),
@@ -160,7 +162,8 @@ def parse_job(text: str, vocab: Vocabulary) -> ParsedJob:
         title=find_title(text),
         must_skills=must,
         nice_skills=nice,
-        languages=vocab.find_languages(text),
+        # A language under "nice to have" is not required: it must not cost anyone points.
+        languages=vocab.find_languages(must_text),
         min_experience=years or 0.0,
     )
     if not must and not nice:

@@ -56,3 +56,23 @@ def test_min_experience(text, years):
 def test_notes_when_nothing_found(vocab):
     job = parse_job("We are a friendly team.", vocab)
     assert set(job.notes) == {"no_skills", "no_experience", "no_languages"}
+
+
+@pytest.mark.parametrize("text, title, years, languages", [
+    ("Vakansiya: Kadrlar bo'limi mutaxassisi\nTalablar:\n- Kamida 3 yillik ish tajribasi\n"
+     "- Rus tilini erkin bilish\nAfzallik:\n- ingliz tili",
+     "Kadrlar bo'limi mutaxassisi", 3.0, [("Russian", "C1")]),
+    ("Вакансия: Бош бухгалтер\nТалаблар:\n- Камида 5 йиллик иш тажрибаси\n- Рус тили (эркин)\n"
+     "Афзаллик: инглиз тили",
+     "Бош бухгалтер", 5.0, [("Russian", "C1")]),
+    ("Бос орын: HR-менеджер\nТалаптар:\n- Кемінде 2 жыл жұмыс тәжірибесі\n"
+     "- Қазақ және орыс тілдерін еркін меңгеру\nАртықшылық: ағылшын тілі B1",
+     "HR-менеджер", 2.0, [("Russian", "C1"), ("Kazakh", "C1")]),
+    ("İK Uzmanı\nAranan nitelikler:\n- En az 3 yıl deneyim\n- İyi derecede İngilizce",
+     "İK Uzmanı", 3.0, [("English", "B2")]),
+])
+def test_regional_vacancies(text, title, years, languages, vocab):
+    job = parse_job(text, vocab)
+    assert job.title == title
+    assert job.min_experience == years
+    assert sorted(job.languages) == sorted(languages)  # nice-to-have languages are not required
