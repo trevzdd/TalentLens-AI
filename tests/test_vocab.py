@@ -85,3 +85,24 @@ def test_custom_skill_word_endings_but_not_short_words():
     assert "Forklift" in v.find_skills("работал на погрузчиках")
     assert "QA" in v.find_skills("QA engineer")
     assert "QA" not in v.find_skills("Qatar")  # short words must match exactly
+
+
+def test_patterns_have_no_yo():
+    """Texts are compared with ё written as е, so a pattern with ё would never match."""
+    from talentlens import vocab as v
+
+    patterns = [p for _, words in v._LEVEL_WORDS for p in words]
+    patterns += [p for words in [*v.SKILLS.values(), *v.SKILL_SYNONYMS.values()] for p in words]
+    assert not [p for p in patterns if "ё" in p.replace("[её]", "").replace("[ёе]", "")]
+
+
+def test_linkedin_and_regional_levels(vocab):
+    found = dict(vocab.find_languages(
+        "English (Full Professional), French (Professional Working), Spanish (Limited Working), "
+        "German (Elementary), Italian (Native or Bilingual)"
+    ))
+    assert found == {"English": "C1", "French": "B2", "Spanish": "B1", "German": "A2", "Italian": "Native"}
+    assert dict(vocab.find_languages("рус тили (эркин), инглиз тили (луғат ёрдамида)")) == {
+        "Russian": "C1", "English": "A2"}
+    assert dict(vocab.find_languages("ingliz tili: yaxshi; nemis tili: boshlang'ich")) == {
+        "English": "B1", "German": "A1"}

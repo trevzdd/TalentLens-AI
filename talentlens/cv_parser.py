@@ -37,7 +37,8 @@ SECTION_HEADINGS = {
         r"शिक्षा", "教育背景", "教育经历", "学歴", "학력",
     ],
     "skills": [
-        r"(?:key |technical |core )?skills", r"(?:ключевые |профессиональные )?навыки", r"компетенции",
+        r"(?:key |technical |core |top )?skills", r"(?:ключевые |профессиональные )?навыки", r"компетенции",
+        r"it[- ]kenntnisse", r"edv[- ]kenntnisse", r"ko['‘ʻ’]nikmalar", r"кўникмалар", r"compétences clés",
         r"навички", r"дағдылар", r"ko['‘ʻ]nikmalar", r"habilidades", r"competencias", r"comp[ée]tences",
         r"kenntnisse", r"f[äa]higkeiten", r"kompetenzen", r"compet[êe]ncias", r"competenze",
         r"yetenekler", r"beceriler", r"umiej[ęe]tno[śs]ci", r"keahlian", r"keterampilan", r"المهارات",
@@ -57,6 +58,9 @@ SECTION_HEADINGS = {
     ],
     "other": [
         r"summary", r"profile", r"about(?: me)?", r"contacts?", r"обо мне", r"о себе",
+        r"certifications?", r"honou?rs(?:-| and | & )awards", r"publications", r"personal (?:details|information|data)",
+        r"persönliche daten", r"личные данные", r"shaxsiy ma['‘ʻ’]lumotlar", r"données personnelles", r"datos personales",
+        r"ki[şs]isel bilgiler", r"dane osobowe", r"dados pessoais", r"dati personali", r"жеке мәліметтер",
         r"контакты", r"контактная информация", r"certificates?", r"сертификаты", r"projects?",
         r"проекты", r"interests", r"интересы", r"хобби", r"дополнительная информация",
         r"additional information", r"рекомендации", r"references", r"про себе", r"контакти",
@@ -84,7 +88,16 @@ MONTHS = {
     "gen": 1, "mag": 5, "giu": 6, "lug": 7, "ott": 10,
     "oca": 1, "şub": 2, "nis": 4, "haz": 6, "tem": 7, "ağu": 8, "eyl": 9, "eki": 10, "kas": 11, "ara": 12,
     "sty": 1, "kwi": 4, "cze": 6, "sie": 8, "wrz": 9, "paź": 10, "lis": 11, "gru": 12,
-    "yan": 1, "fev": 2, "iyu": 6, "avg": 8, "sen": 9, "noy": 11, "dek": 12,
+    "yan": 1, "fev": 2, "avg": 8, "sen": 9, "noy": 11, "dek": 12,
+    # Kazakh
+    "қаң": 1, "ақп": 2, "нау": 3, "сәу": 4, "мам": 5, "мау": 6, "шіл": 7, "там": 8, "қыр": 9,
+    "қаз": 10, "қар": 11, "жел": 12,
+}
+# Months whose first three letters are shared by two months.
+MONTHS_FULL = {
+    "iyun": 6, "iyul": 7, "июнь": 6, "июль": 7, "juin": 6, "juillet": 7, "juil": 7,
+    "junio": 6, "julio": 7, "junho": 6, "julho": 7, "juni": 6, "juli": 7,
+    "мамыр": 5, "маусым": 6, "қазан": 10, "қараша": 11, "march": 3, "may": 5, "mart": 3,
 }
 
 
@@ -139,15 +152,58 @@ NAME_LABEL = re.compile(
 CJK_NAME = re.compile(r"^(?:[\u4e00-\u9fff]{2,4}|[\u4e00-\u9fff]{1,3}\s[\u4e00-\u9fff]{1,3}|[\uac00-\ud7a3]{2,4})$")
 
 
-def _is_name_word(word: str) -> bool:
-    """A capitalised word of letters, in any alphabet with capital letters."""
-    word = word.strip(",")
-    if len(word) < 2 or not word[0].isupper():
-        return False
-    rest = word[1:].replace("-", "").replace("'", "").replace("’", "")
-    return rest.isalpha() and rest.islower()
+# Lower-case parts of names: "van der Berg", "de la Cruz", "bin Rashid", "al-Khatib".
+NAME_PARTICLES = {
+    "van", "der", "den", "de", "del", "della", "la", "le", "von", "zu", "da", "di", "du", "dos", "das",
+    "bin", "binti", "ibn", "al", "el", "ben", "y", "e",
+}
+_APOSTROPHES = "'’‘ʻʼ`"
 
-NOT_A_NAME = re.compile(r"resume|curriculum|vitae|\bcv\b|резюме", re.I)
+
+def _is_name_word(word: str, first: bool = False) -> bool:
+    """A word of a person's name: capitalised (Anna, O'Brien, McDonald, Jean-Luc, Qo'chqorov)
+    or a particle like "van" or "bin" inside the name."""
+    word = word.strip(",")
+    if not first and word in NAME_PARTICLES:
+        return True
+    letters = word
+    for mark in "-" + _APOSTROPHES:
+        letters = letters.replace(mark, "")
+    if len(letters) < 2 or not letters.isalpha() or not word[0].isupper():
+        return False
+    # Each part after a hyphen or apostrophe may start with a capital (O'Brien, Smith-Jones);
+    # "Mc"/"Mac" may be followed by one (McDonald).
+    for part in re.split(rf"[-{_APOSTROPHES}]", word):
+        body = part[1:]
+        if part[:2] in ("Mc",) or part[:3] == "Mac":
+            body = part[3:] if part[:3] == "Mac" else part[2:]
+            body = body[1:] if body[:1].isupper() else body
+        if body and not body.islower():
+            return False
+    return True
+
+
+def _is_caps_name_word(word: str) -> bool:
+    """A name written in capitals, as in many CIS CVs: KARIMOVA, O'G'LI, ТОШМАТОВ."""
+    letters = word.strip(",")
+    for mark in "-" + _APOSTROPHES:
+        letters = letters.replace(mark, "")
+    return len(letters) >= 2 and letters.isalpha() and letters.isupper()
+
+
+def _capitalise_name(line: str) -> str:
+    """KARIMOVA DILNOZA O'G'LI -> Karimova Dilnoza O'g'li (str.title would give O'G'Li)."""
+    def word(w: str) -> str:
+        return "-".join(part[:1].upper() + part[1:].lower() for part in w.split("-"))
+    return " ".join(word(w) for w in line.split())
+
+
+# Titles of the document itself, never a person's name.
+NOT_A_NAME = re.compile(
+    r"resume|résumé|curriculum|vitae|\bcv\b|резюме|lebenslauf|ma['‘ʻ’]?lumotnoma|маълумотнома|объективка|"
+    r"obyektivka|түйіндеме|özgeçmiş|ozgecmis|życiorys|currículo|السيرة الذاتية|简历|履歴書|이력서",
+    re.I,
+)
 POSITION_LABEL = re.compile(
     r"^\s*(?:desired position|target position|job title|position|objective|"
     r"желаемая должность(?: и зарплата)?|должность|позиция|бажана посада|посада|лауазым|lavozim|"
@@ -161,13 +217,28 @@ PERSONAL = re.compile(
     r"возраст|пол|дата рождения|родил[ась]{1,2}|гражданство|семейное положение|адрес|вік|стать|"
     r"жасы|жынысы|yosh|jins|edad|sexo|nacionalidad|fecha de nacimiento|âge|sexe|nationalité|"
     r"alter|geschlecht|staatsangehörigkeit|geburtsdatum|idade|età|yaş|cinsiyet|uyruk|wiek|płeć|"
-    r"usia|jenis kelamin|年龄|性别|出生|国籍|年齢|性別|나이|성별|العمر|الجنس|आयु|लिंग)\b",
+    r"usia|jenis kelamin|年龄|性别|出生|国籍|年齢|性別|나이|성별|العمر|الجنس|आयु|लिंग|"
+    r"nationality|национальность|millati|миллати|ұлты|tug['‘’ʻ]ilgan|туғилган|туған|partiyaviyligi|партиявийлиги|"
+    r"uyruğu|staatsangehörigkeit|nacionalidad|الجنسية)\b",
     re.I,
 )
 
+# "Languages: English (B2), Russian" written on one line, without a heading.
+LANGUAGE_LABEL = re.compile(
+    r"^\s*(?:languages?|language skills|foreign languages|знание языков|владение языками|иностранные языки|языки|"
+    r"знання мов|мови|тілдер|шет тілдері|qaysi chet tillarini biladi|chet tillari|tillar|"
+    r"қайси чет тилларини билади|чет тиллари|idiomas|langues|sprachen|sprachkenntnisse|l[íi]nguas|lingue|"
+    r"yabanc[ıi] dil(?:ler)?|diller|j[ęe]zyki(?: obce)?|bahasa|اللغات|भाषाएँ|语言能力|语言|語学|외국어|언어)"
+    r"\s*[:：\-–—]\s*(.+)$",
+    re.I | re.M,
+)
 EMAIL = re.compile(r"[\w.+-]+@[\w-]+(?:\.[\w-]+)*\.[a-zа-я]{2,}", re.I)
-PHONE = re.compile(r"(?<![\w+])\+?\d[\d\s()\-.]{8,}\d(?!\w)")
-PHONE_WORDS = re.compile(r"phone|mobile|tel|тел|моб|whatsapp|telegram", re.I)
+PHONE = re.compile(r"(?<![\w+(])(?:\+|\()?\d[\d\s()\-.]{7,}\d(?!\w)")
+PHONE_WORDS = re.compile(
+    r"phone|mobile|tel|тел|моб|whatsapp|telegram|viber|handy|téléphone|teléfono|telefone|cep|"
+    r"هاتف|الهاتف|جوال|电话|手机|電話|携帯|전화|휴대폰",
+    re.I,
+)
 YEAR = re.compile(r"(?<!\d)(?:19|20)\d{2}(?!\d)")
 
 
@@ -227,30 +298,55 @@ def find_phone(text: str) -> str:
         for m in PHONE.finditer(line):
             raw = m.group(0).strip()
             digits = re.sub(r"\D", "", raw)
-            if not 10 <= len(digits) <= 15:
+            looks_like_phone = raw.startswith(("+", "(")) or PHONE_WORDS.search(line)
+            # Local numbers without the country code have 9 digits in Uzbekistan and elsewhere.
+            if not (10 if not looks_like_phone else 9) <= len(digits) <= 15:
                 continue
-            looks_like_phone = raw.startswith("+") or PHONE_WORDS.search(line)
             if not looks_like_phone and ("." in raw or len(YEAR.findall(raw)) >= 2):
                 continue  # "03.2018 - 05.2021" and "2018 - 2022" are dates
             return " ".join(raw.split())
     return ""
 
 
-def find_name(text: str, filename: str) -> tuple[str, bool]:
+def _looks_like_name(line: str, vocab: Vocabulary | None) -> str | None:
+    """The name written on this line, or None."""
+    if NOT_A_NAME.search(line) or _is_heading(line) or EMAIL.search(line) or re.search(r"[\d@/|()]", line):
+        return None
+    words = line.split()
+    if not 2 <= len(words) <= 5:
+        return CJK_NAME.match(line) and line or None
+    if all(_is_name_word(w, first=(i == 0)) for i, w in enumerate(words)):
+        name = line
+    elif all(_is_caps_name_word(w) for w in words):
+        name = _capitalise_name(line)
+    else:
+        return None
+    # "Data Analysis", "Project Management", "English Russian": skills and languages, not people.
+    if vocab is not None and _all_known_terms(line, vocab):
+        return None
+    return name
+
+
+def _all_known_terms(line: str, vocab: Vocabulary) -> bool:
+    found = [*vocab.find_skills(line), *(name for name, _ in vocab.find_languages(line))]
+    covered = sum(len(term.split()) for term in found)
+    return bool(found) and covered >= len(line.split())
+
+
+def find_name(text: str, filename: str, vocab: Vocabulary | None = None) -> tuple[str, bool]:
     """Return (name, found_in_text)."""
     labelled = NAME_LABEL.search(text)
     if labelled:
-        return labelled.group(1).strip(), True
+        name = labelled.group(1).strip(" |")
+        if all(_is_caps_name_word(w) for w in name.split()):
+            name = _capitalise_name(name)
+        return name, True
 
     lines = [line.strip(" |") for line in text.split("\n") if line.strip(" |")]
     for line in lines[:8]:
-        if NOT_A_NAME.search(line) or _is_heading(line) or EMAIL.search(line):
-            continue
-        words = line.split()
-        if 2 <= len(words) <= 4 and all(_is_name_word(w) for w in words):
-            return line, True
-        if CJK_NAME.match(line):
-            return line, True
+        name = _looks_like_name(line, vocab)
+        if name:
+            return name, True
 
     stem = re.sub(r"[_\-.]+", " ", Path(filename).stem)
     stem = NOT_A_NAME.sub(" ", stem)
@@ -288,16 +384,57 @@ def _month(token: str | None, default: int) -> int:
     token = token.lower().rstrip(".")
     if token.isdigit():
         return min(max(int(token), 1), 12)
-    return MONTHS.get(token[:3], default)
+    return MONTHS_FULL.get(token) or MONTHS.get(token[:3], default)
+
+
+def _is_month_word(word: str) -> bool:
+    word = word.lower().rstrip(".")
+    return word in MONTHS_FULL or (len(word) >= 3 and word[:3] in MONTHS)
+
+
+# "2019 y.", "2015 г.", "2017 ж.", "2014-2016 yy.", "2010-2013 йй." -> just the years.
+_YEAR_SUFFIX = re.compile(
+    r"((?:19|20)\d{2})\s*(?:yy?|yil\w*|йй?|йил\w*|жж?|жыл\w*|гг?|года?|году|r|rok\w*|yıl\w*)\.?(?=[\s,;:–—\-)]|$)",
+    re.I,
+)
+# "2019 sentabr", "2017 қыркүйек" (year first, as in Uzbek and Kazakh) -> "sentabr 2019".
+_YEAR_THEN_MONTH = re.compile(r"((?:19|20)\d{2})\s+([^\W\d_]{3,10}\.?)")
+# "since 2020", "seit 04/2021", "Depuis janvier 2022", "с 2019": still working there.
+_SINCE = re.compile(
+    rf"(?:^|(?<=[\s(|:;,]))(?:since|from|seit|ab|depuis|desde|dal|dall['’]|od|с|з|бастап|dan)\s+{_date('s')}"
+    # ...but not "since 2019 to 2021": that is an ordinary range.
+    rf"(?!\s*(?:-|–|—|~|to|по|until|till|bis|à|a|até|al|hasta|до)\s*(?:(?:[^\W\d_]{{3,10}}\.?|\d{{1,2}})[\s./-]*)?(?:19|20)\d{{2}})",
+    re.I,
+)
+
+
+def _prepare_dates(text: str) -> str:
+    """Rewrite dates written in local ways into the forms DATE_RANGE understands."""
+    # "2018年3月" (Chinese, Japanese) and "2018년 3월" (Korean) -> "3.2018"
+    text = re.sub(r"((?:19|20)\d{2})\s*[年년]\s*(\d{1,2})\s*[月월]", r"\2.\1", normalise(text))
+    text = re.sub(r"((?:19|20)\d{2})\s*[年년]", r"\1", text)
+    text = _YEAR_SUFFIX.sub(r"\1", text)
+    # "marzo de 2023", "janeiro de 2020" -> "marzo 2023"
+    text = re.sub(
+        r"([^\W\d_]{3,10})\s+(?:de|del|di)\s+((?:19|20)\d{2})",
+        lambda m: f"{m.group(1)} {m.group(2)}" if _is_month_word(m.group(1)) else m.group(0), text, flags=re.I,
+    )
+    text = _YEAR_THEN_MONTH.sub(
+        lambda m: f"{m.group(2)} {m.group(1)}" if _is_month_word(m.group(2)) else m.group(0), text
+    )
+    # Abbreviations of "until now": h.v. (hozirgi vaqtgacha), ҳ.в., н.в.
+    return re.sub(r"(?<!\w)(?:h|ҳ|х)\.\s?v\.?|(?<!\w)ҳ\.\s?в\.?", "present", text, flags=re.I)
 
 
 def experience_from_dates(text: str, today: date | None = None) -> float | None:
     """Add up job date ranges, counting overlaps once. None if there are none."""
     today = today or date.today()
-    # "2018年3月" (Chinese, Japanese) and "2018년 3월" (Korean) -> "3.2018"
-    text = re.sub(r"((?:19|20)\d{2})\s*[年년]\s*(\d{1,2})\s*[月월]", r"\2.\1", normalise(text))
-    text = re.sub(r"((?:19|20)\d{2})\s*[年년]", r"\1", text)
+    text = _prepare_dates(text)
     intervals = []
+    for m in _SINCE.finditer(text):
+        start = int(m.group("sy")) * 12 + _month(m.group("sm"), 1) - 1
+        if start < today.year * 12 + today.month:
+            intervals.append((start, today.year * 12 + today.month))
     for m in DATE_RANGE.finditer(text):
         sy = int(m.group("sy"))
         sm = _month(m.group("sm"), 1)
@@ -328,6 +465,17 @@ def experience_from_dates(text: str, today: date | None = None) -> float | None:
     return round(total / 12, 1)
 
 
+def language_text(text: str, sections: dict[str, str]) -> str:
+    """Where to look for languages: the Languages section, else "Languages: ..." lines,
+    else the whole CV without personal details ("Nationality: Russian" is not a language)."""
+    if sections.get("languages", "").strip():
+        return sections["languages"]
+    labelled = [m.group(1) for m in LANGUAGE_LABEL.finditer(text)]
+    if labelled:
+        return "\n".join(labelled)
+    return "\n".join(line for line in text.split("\n") if not PERSONAL.search(line))
+
+
 def find_experience(text: str, sections: dict[str, str], today: date | None = None) -> tuple[float, str]:
     """Return (years, how): 'stated', 'dates' or 'not_found'."""
     for pattern in STATED_EXPERIENCE:
@@ -355,10 +503,10 @@ def find_experience(text: str, sections: dict[str, str], today: date | None = No
 
 def parse_cv(text: str, filename: str, vocab: Vocabulary, today: date | None = None) -> ParsedCV:
     sections = split_sections(text)
-    name, name_found = find_name(text, filename)
+    name, name_found = find_name(text, filename, vocab)
     years, how = find_experience(text, sections, today)
     skills = vocab.find_skills(text)
-    languages = vocab.find_languages(sections.get("languages") or text)
+    languages = vocab.find_languages(language_text(text, sections))
 
     cv = ParsedCV(
         name=name,

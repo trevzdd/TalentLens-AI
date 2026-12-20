@@ -95,8 +95,9 @@ SKILLS: dict[str, list[str]] = {
     "Interviewing": [r"interviewing", r"conducting interviews", r"проведени\w* собеседовани\w*", r"проведени\w* интервью"],
     "Onboarding": [r"onboarding", r"онбординг\w*", r"адаптаци\w* персонал\w*", r"адаптаци\w* сотрудник\w*"],
     "HR Administration": [r"hr administration", r"personnel records", r"кадров\w* делопроизводств\w*", r"кадров\w* учет\w*", r"кадров\w* документ\w*"],
-    "Labour Law": [r"labou?r law", r"employment law", r"трудов\w* законодательств\w*", r"тк рф"],
+    "Labour Law": [r"labou?r law", r"employment law", r"трудов\w* законодательств\w*", r"трудов\w* кодекс\w*", r"трудово\w* прав\w*", r"тк рф"],
     "Compensation & Benefits": [r"c&b", r"compensation (?:and|&) benefits", r"компенсаци\w* и льгот\w*"],
+    "Payroll": [r"payroll", r"расч[её]т\w* (?:заработн\w* плат\w*|зарплат\w*)", r"начислени\w* (?:заработн\w* плат\w*|зарплат\w*)"],
     "Training & Development": [r"training (?:and|&) development", r"l&d", r"обучени\w* (?:и развити\w* )?персонал\w*"],
     "Employer Branding": [r"employer brand\w*", r"hr[- ]бренд\w*", r"бренд\w* работодател\w*"],
     "Performance Management": [r"performance management", r"performance review\w*", r"оценк\w* персонал\w*"],
@@ -187,7 +188,14 @@ SKILL_SYNONYMS: dict[str, list[str]] = {
                           "人事管理", "労務管理", "인사 관리", "شؤون الموظفين"],
     "Labour Law": [r"derecho laboral", r"legislaci[óo]n laboral", r"droit du travail", r"arbeitsrecht",
                    r"legisla[çc][ãa]o trabalhista", r"diritto del lavoro", r"i[şs] hukuku", r"prawo pracy",
-                   r"трудов\w* законодавств\w*", r"еңбек кодекс\w*", r"mehnat kodeksi", "劳动法", "労働法", "노동법", "قانون العمل"],
+                   r"трудов\w* законодавств\w*", r"еңбек кодекс\w*", r"еңбек құқығ\w*", r"еңбек заңнама\w*",
+                   r"mehnat kodeksi", r"mehnat qonunchilig\w*", r"меҳнат кодекс\w*", r"меҳнат қонунчилиг\w*",
+                   "劳动法", "労働法", "노동법", "قانون العمل"],
+    "Payroll": [r"ish haqi(?:ni)? hisobla\w*", r"иш ҳақи(?:ни)? ҳисобла\w*", r"жалақы(?:ны)? есепте\w*", r"bordro\w*",
+                r"n[óo]mina\w*", r"paie", r"lohnabrechnung", r"entgeltabrechnung", r"lohnbuchhaltung",
+                r"folha de pagamento", r"elaborazione (?:delle )?paghe", r"buste paga", r"kadry i p[łl]ace", r"lista p[łl]ac",
+                r"нарахуванн\w* заробітн\w* плат\w*", r"penggajian", "الرواتب", "工资核算", "薪资核算", "薪酬核算",
+                "給与計算", "급여 관리"],
     "Training & Development": [r"formaci[óo]n y desarrollo", r"formation et d[ée]veloppement", r"personalentwicklung",
                                r"treinamento e desenvolvimento", r"e[ğg]itim ve geli[şs]im", r"навчанн\w* персонал\w*", "培训", "研修"],
     "Sales": [r"ventas", r"vente\w*", r"vertrieb\w*", r"verkauf\w*", r"vendas", r"vendite", r"sat[ıi][şs]",
@@ -205,13 +213,15 @@ SKILL_SYNONYMS: dict[str, list[str]] = {
                     r"копірайтинг\w*", "文案", "コピーライティング", "카피라이팅"],
     "Accounting": [r"contabilidad", r"comptabilit[ée]", r"buchhaltung", r"rechnungswesen", r"contabilidade", r"contabilit[àa]",
                    r"muhasebe", r"ksi[ęe]gowo[śs][ćc]", r"бухгалтерськ\w* облік\w*", r"бухгалтерлік есеп", r"buxgalteriya",
+                   r"бухгалтерия ҳисоб\w*",
                    r"akuntansi", "会计", "会計", "経理", "회계", "محاسبة", "लेखांकन"],
     "Financial Analysis": [r"an[áa]lisis financiero", r"analyse financi[èe]re", r"finanzanalyse", r"an[áa]lise financeira",
                            r"analisi finanziaria", r"finansal analiz", r"analiz\w* finansow\w*", r"фінансов\w* аналіз\w*",
                            "财务分析", "財務分析", "재무 분석", "التحليل المالي"],
     "Budgeting": [r"presupuest\w*", r"budg[ée]tisation", r"budgetierung", r"or[çc]amento", r"b[üu]t[çc]e", r"бюджетуванн\w*", "预算", "予算"],
     "Audit": [r"auditor[íi]a", r"denetim", r"аудит\w*", "审计", "監査", "감사"],
-    "Taxation": [r"impuestos", r"fiscalit[ée]", r"steuer\w*", r"tributa[çc][ãa]o", r"vergi", r"podatk\w*", r"оподаткуванн\w*", "税务", "税務"],
+    "Taxation": [r"impuestos", r"fiscalit[ée]", r"steuer\w*", r"tributa[çc][ãa]o", r"vergi", r"podatk\w*", r"оподаткуванн\w*",
+                 r"soliq\w*", r"солиқ\w*", r"салық\w*", "税务", "税務"],
     "Logistics": [r"log[íi]stica", r"logistique", r"logistik", r"lojistik", r"logistyk\w*", r"логістик\w*", r"logistika",
                   "物流", "ロジスティクス", "물류", "الخدمات اللوجستية", "रसद"],
     "Supply Chain": [r"cadena de suministro", r"cha[îi]ne d['’]approvisionnement", r"lieferkette", r"cadeia de suprimentos",
@@ -238,7 +248,9 @@ WORLD_LANGUAGES = [
     "ha", "yo", "ig", "zu", "xh", "af", "so",
 ]
 # Languages whose names are also matched in CVs (the interface languages).
-NAME_LOCALES = ["en", "ru", "uk", "kk", "uz", "es", "fr", "de", "pt", "it", "tr", "pl", "ar", "hi", "zh", "ja", "ko", "id"]
+NAME_LOCALES = [
+    "en", "ru", "uk", "kk", "uz", "uz_Cyrl", "es", "fr", "de", "pt", "it", "tr", "pl", "ar", "hi", "zh", "ja", "ko", "id",
+]
 _EXTRA_LANGUAGE_NAMES = {
     "en": ["英文"], "zh": ["mandarin", "putonghua", "普通话", "汉语"], "fa": ["farsi"],
     "ky": ["кыргыз\\w*"], "fil": ["filipino", "tagalog"],
@@ -277,7 +289,11 @@ def _name_pattern(name: str, loc: str) -> str:
         return re.escape(name) + r"(?:\s+тіл\w*|ша)?" if len(name) > 3 else ""
     if loc == "uz":
         base = re.sub(r"cha$", "", name)
-        return re.escape(base) + r"(?:cha|\s+tili\w*)" if len(base) > 2 else ""
+        pattern = re.escape(base) + r"(?:cha|\s+tili\w*)" if len(base) > 2 else ""
+        return re.sub(r"[‘’ʻʼ']", "['‘’ʻʼ`]?", pattern)  # o‘zbek, o'zbek, o`zbek, ozbek
+    if loc == "uz_Cyrl":
+        base = re.sub(r"ча$", "", name)
+        return re.escape(base) + r"(?:ча|\s+тили\w*)" if len(base) > 2 else ""
     if loc == "id":
         return r"bahasa\s+" + re.escape(name)
     if loc in ("ru", "uk", "be", "pl", "cs", "sk", "bg", "sr", "hr", "sl", "mk"):
@@ -319,24 +335,37 @@ _LEVEL_WORDS = [
         r"ана тіл\w*", r"ona tili", r"muttersprach\w*", r"langue maternelle", r"lengua materna",
         r"nativ[oa]", r"l[ií]ngua materna", r"madrelingua", r"ana dil\w*", r"j[eę]zyk ojczysty",
         r"ojczyst\w*", r"bahasa ibu", r"(?:ال)?لغة (?:ال)?أم", r"मातृभाषा", "母语", "母語", "ネイティブ", "모국어",
+        r"bilingual", r"она тили", r"ўзбек тили она тили",
     ]),
-    ("B2", [r"upper[- ]intermediate", r"выше средн\w*", r"вище середн\w*"]),
-    ("A2", [r"pre[- ]intermediate", r"ниже средн\w*", r"нижче середн\w*"]),
+    # LinkedIn's levels: Native or Bilingual / Full Professional / Professional Working /
+    # Limited Working / Elementary proficiency.
+    ("C2", [r"mastery", r"near[- ]native", r"в совершенстве", r"mukammal", r"мукаммал", r"досконал\w*"]),
+    ("B2", [
+        r"upper[- ]intermediate", r"выше средн\w*", r"вище середн\w*", r"professional working(?: proficiency)?",
+        r"very good", r"очень хорош\w*", r"juda yaxshi", r"жуда яхши", r"جيد جد[اًا]+", r"sehr gut\w*",
+        r"muy bien", r"tr[èe]s bon\w*", r"çok iyi",
+    ]),
+    ("A2", [
+        r"pre[- ]intermediate", r"ниже средн\w*", r"нижче середн\w*", r"elementary(?: proficiency)?",
+        r"элементарн\w*", r"со словар\w*", r"lug['‘ʻ’]at (?:bilan|yordamida)", r"луғат (?:билан|[её]рдамида)",
+    ]),
     ("C1", [
-        r"fluent\w*", r"proficient", r"advanced", r"свободн\w*", r"продвинут\w*", r"в совершенстве",
-        r"вільн\w*", r"еркін", r"erkin", r"flie(?:ß|ss)end", r"verhandlungssicher", r"courant",
+        r"full professional(?: proficiency)?", r"excellent", r"отличн\w*", r"a['‘ʻ’]lo", r"аъло", r"ممتاز",
+        r"fluent\w*", r"proficient", r"advanced", r"свободн\w*", r"продвинут\w*",
+        r"вільн\w*", r"еркін", r"erkin", r"эркин", r"flie(?:ß|ss)end", r"verhandlungssicher", r"courant",
         r"fluid[oa]", r"fluente", r"avanzado", r"avançado", r"avanzato", r"akıcı", r"ileri(?: seviye)?",
         r"biegł\w*", r"lancar", r"fasih", r"بطلاقة", r"متقدم", r"धाराप्रवाह", "流利", "熟练", "精通",
         "ビジネスレベル", "流暢", "유창", "능통",
     ]),
     ("B1", [
-        r"intermediate", r"средн\w*", r"разговорн\w*", r"середн\w*", r"орта", r"o['‘ʻ]rta",
+        r"limited working(?: proficiency)?", r"conversational", r"good", r"хорош\w*", r"yaxshi", r"яхши", r"جيد",
+        r"intermediate", r"средн\w*", r"разговорн\w*", r"середн\w*", r"орта", r"o['‘ʻ’]rta", r"ўрта",
         r"mittelstufe", r"gute kenntnisse", r"interm[eé]di[aá]ri[oa]", r"intermédiaire", r"intermedio",
         r"orta(?: seviye)?", r"średnio\w*", r"menengah", r"متوسط", "中级", "中級", "日常会話", "중급",
     ]),
     ("A1", [
-        r"elementary", r"beginner", r"basic", r"начальн\w*", r"базов\w*", r"со словар\w*",
-        r"початков\w*", r"бастапқы", r"boshlang['‘ʻ]ich", r"grundkenntniss\w*", r"anf[äa]nger\w*",
+        r"beginner", r"starter", r"basic", r"начальн\w*", r"базов\w*", r"notions", r"бошланғич",
+        r"початков\w*", r"бастапқы", r"boshlang['‘ʻ’]ich", r"grundkenntniss\w*", r"anf[äa]nger\w*",
         r"d[ée]butant", r"b[áa]sico", r"principiante", r"elementare", r"başlangıç", r"temel",
         r"podstawow\w*", r"dasar", r"مبتدئ", r"أساسي", "初级", "初級", "基础", "초급",
     ]),

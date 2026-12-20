@@ -1,6 +1,6 @@
 import pytest
 
-from talentlens.cv_parser import experience_from_dates, find_phone, parse_cv, parse_cv_file
+from talentlens.cv_parser import experience_from_dates, find_name, find_phone, parse_cv, parse_cv_file
 from talentlens.text_extract import UnreadableFile, extract_text
 
 from conftest import TODAY
@@ -114,3 +114,54 @@ def test_unreadable_files():
 def test_text_encodings():
     assert extract_text("a.txt", "Иван Петров".encode("cp1251")) == "Иван Петров"
     assert extract_text("a.txt", "﻿José".encode("utf-8")) == "José"
+
+
+@pytest.mark.parametrize("line, name", [
+    ("Michael O'Brien", "Michael O'Brien"),
+    ("Ronald McDonald", "Ronald McDonald"),
+    ("Anna van der Berg", "Anna van der Berg"),
+    ("Jean-Luc Picard", "Jean-Luc Picard"),
+    ("KARIMOV AZIZ BAXTIYOR O'G'LI", "Karimov Aziz Baxtiyor O'g'li"),
+    ("ТОШМАТОВ АЗИЗ", "Тошматов Азиз"),
+])
+def test_names_in_many_forms(line, name, vocab):
+    assert find_name(f"{line}\nAccountant\n", "cv.pdf", vocab) == (name, True)
+
+
+@pytest.mark.parametrize("line", ["Data Analysis", "Project Management", "Top Skills", "Persönliche Daten",
+                                  "MA'LUMOTNOMA", "English Russian"])
+def test_headings_and_skills_are_not_names(line, vocab):
+    name, found = find_name(f"{line}\n", "cv_anna_lee.pdf", vocab)
+    assert not found and name == "Anna Lee"
+
+
+@pytest.mark.parametrize("text, years", [
+    ("seit 04/2021", 5.8),
+    ("Depuis janvier 2022 — Talentis", 5.0),
+    ("desde marzo de 2023", 3.8),
+    ("2019 y. sentabr - h.v.", 7.3),
+    ("2017 ж. қыркүйек – 2021 ж. мамыр", 3.8),
+    ("2010-2013 йй.", 3.0),
+    ("since 2019 to 2021", 2.0),
+    ("iyul 2020 - iyun 2021", 1.0),
+])
+def test_local_date_styles(text, years):
+    assert experience_from_dates(text, TODAY) == years
+
+
+@pytest.mark.parametrize("line, phone", [
+    ("Tel: (90) 123-45-67", "(90) 123-45-67"),
+    ("Тел.: 90 123 45 67", "90 123 45 67"),
+    ("+998 91 555 44 33", "+998 91 555 44 33"),
+    ("INN 305123456", ""),
+    ("2015 - 2019", ""),
+])
+def test_local_phone_numbers(line, phone):
+    assert find_phone(line) == phone
+
+
+def test_nationality_is_not_a_language(vocab):
+    cv = parse_cv("Anna Lee\nNationality: Russian\nSkills: SQL\n", "cv.txt", vocab, today=TODAY)
+    assert cv.languages == []
+    cv = parse_cv("Anna Lee\nNationality: Russian\nLanguages: English (B2)\n", "cv.txt", vocab, today=TODAY)
+    assert cv.languages == [("English", "B2")]
