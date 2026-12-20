@@ -206,18 +206,22 @@ def candidate_columns() -> dict:
 
 
 def filter_candidates(df: pd.DataFrame, vacancies: pd.DataFrame) -> pd.DataFrame:
-    c1, c2, c3, c4 = st.columns([2, 1, 1, 1])
-    query = c1.text_input(t("filter.search"), placeholder=t("filter.search_placeholder"), key="cand_search")
-    choose = t("common.choose")
-    statuses = c2.multiselect(t("field.status"), STATUSES, format_func=status_label, key="cand_status",
-                              placeholder=choose)
     vacancy_ids = sorted(set(df["vacancy_id"]) - {""})
     source_names = sorted(set(df["source"]) - {""})
-    chosen_vac = c3.multiselect(
+    # Filters with nothing to choose are left out, and the others close up the gap.
+    widths = [2, 1] + [1] * (bool(vacancy_ids) + bool(source_names))
+    cols = iter(st.columns(widths + [1] * (5 - len(widths))))
+    query = next(cols).text_input(t("filter.search"), placeholder=t("filter.search_placeholder"), key="cand_search")
+    choose = t("common.choose")
+    statuses = next(cols).multiselect(t("field.status"), STATUSES, format_func=status_label, key="cand_status",
+                                      placeholder=choose)
+    chosen_vac = next(cols).multiselect(
         t("field.vacancy"), vacancy_ids, key="cand_vacancy", format_func=lambda v: vacancy_label(vacancies, v),
         placeholder=choose,
     ) if vacancy_ids else []
-    sources = c4.multiselect(t("field.source"), source_names, key="cand_source", placeholder=choose) if source_names else []
+    sources = next(cols).multiselect(
+        t("field.source"), source_names, key="cand_source", placeholder=choose
+    ) if source_names else []
 
     mask = pd.Series(True, index=df.index)
     if query:

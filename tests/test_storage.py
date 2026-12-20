@@ -34,6 +34,32 @@ def test_duplicates_by_email_phone_or_name_and_file(store):
     assert add(store, name="Ann Lee", file_name="ann_2025.pdf", email="new@x.com")[0] == ["C0002"]
 
 
+def test_duplicates_inside_one_upload(store):
+    ids, dups = store.add_candidates([
+        {"name": "Ann Lee", "email": "ANN@example.com "},
+        {"name": "Ann L.", "email": "ann@example.com"},  # same email
+        {"name": "Bob Ray", "phone": "+44 20 7946 0958"},
+        {"name": "Bob R.", "phone": "+442079460958"},  # same phone, written differently
+        {"name": "Cy Dee", "phone": "12345"},  # too short to compare phones
+        {"name": "Cy Dee", "phone": "12345", "file_name": "other.pdf"},  # same name, other file
+        {"name": "Cy Dee", "phone": "12345", "file_name": "other.pdf"},  # same name and file
+    ])
+    assert ids == ["C0001", "C0002", "C0003", "C0004"]
+    assert dups == [("Ann L.", "C0001"), ("Bob R.", "C0002"), ("Cy Dee", "C0004")]
+
+
+def test_older_file_is_brought_up_to_date(tmp_path):
+    path = tmp_path / "old.sqlite"
+    with sqlite3.connect(path) as db:  # a base without the newer columns and tables
+        db.execute("CREATE TABLE candidates (id TEXT PRIMARY KEY, name TEXT, skills TEXT)")
+        db.execute("INSERT INTO candidates VALUES ('C0007', 'Old Timer', 'SQL')")
+    store = Store(path)
+    assert store.candidate("C0007")["name"] == "Old Timer"
+    assert store.add_candidates([{"name": "New One"}])[0] == ["C0008"]
+    with sqlite3.connect(path) as db:
+        assert db.execute("PRAGMA user_version").fetchone()[0] >= 2
+
+
 def test_status_changes_are_recorded(store):
     add(store)
     store.set_status(["C0001"], "Interview", vacancy_id="V001")

@@ -1,6 +1,7 @@
 """Shared pieces of the interface: settings, login, language, store, small helpers."""
 from __future__ import annotations
 
+import functools
 import hmac
 import os
 import shutil
@@ -180,10 +181,18 @@ def level_label(level: str | None) -> str:
 
 def languages_text(value) -> str:
     """'English (B2), Russian' shown in the interface language."""
-    items = vocab().parse_languages(value)
+    return _languages_text(str(value or ""), lang())
+
+
+@functools.lru_cache(maxsize=20000)
+def _languages_text(value: str, ui_lang: str) -> str:
+    # Language names do not depend on HR's own skills, so the plain vocabulary is enough;
+    # cached because a table of thousands of candidates repeats the same few values.
+    native = i18n.translate(ui_lang, "level.native")
     return ", ".join(
-        f"{display_language(name, lang())} ({level_label(level)})" if level else display_language(name, lang())
-        for name, level in items
+        f"{display_language(name, ui_lang)} ({native if level == 'Native' else level})" if level
+        else display_language(name, ui_lang)
+        for name, level in get_vocabulary().parse_languages(value)
     )
 
 

@@ -58,6 +58,9 @@ INSERT OR IGNORE INTO meta VALUES ('next_candidate', 1);
 INSERT OR IGNORE INTO meta VALUES ('next_vacancy', 1);
 """
 _COLUMN_TYPES = {"experience": "REAL", "file_data": "BLOB"}
+# Stored in the file (PRAGMA user_version). A file with a lower number (new, wiped,
+# made by an older version or restored from an old backup) is brought up to date.
+SCHEMA_VERSION = 2
 
 
 def now() -> str:
@@ -96,10 +99,12 @@ class Store:
         """Open the file; create or update the tables if needed (also after it was wiped)."""
         db = sqlite3.connect(self.path, timeout=15)
         db.row_factory = sqlite3.Row
-        db.execute("PRAGMA journal_mode=WAL")
-        db.executescript(_SCHEMA)
-        self._migrate(db)
-        db.commit()
+        if db.execute("PRAGMA user_version").fetchone()[0] < SCHEMA_VERSION:
+            db.execute("PRAGMA journal_mode=WAL")
+            db.executescript(_SCHEMA)
+            self._migrate(db)
+            db.execute(f"PRAGMA user_version = {SCHEMA_VERSION}")
+            db.commit()
         return db
 
     @staticmethod
@@ -155,20 +160,25 @@ class Store:
             row = db.execute("SELECT file_name, file_data FROM candidates WHERE id = ?", (candidate_id,)).fetchone()
         return (row["file_name"], bytes(row["file_data"])) if row and row["file_data"] is not None else None
 
-    def find_duplicate(self, db: sqlite3.Connection, row: dict) -> str | None:
-        """ID of a saved candidate with the same email, phone, or name and file."""
-        email, phone = row.get("email", "").lower(), _digits(row.get("phone", ""))
-        for r in db.execute("SELECT id, name, email, phone, file_name FROM candidates"):
-            if email and email == (r["email"] or "").lower():
-                return r["id"]
-            if len(phone) >= 10 and phone == _digits(r["phone"]):
-                return r["id"]
-            if (
-                row.get("name", "").casefold() == (r["name"] or "").casefold()
-                and row.get("file_name", "").casefold() == (r["file_name"] or "").casefold()
-            ):
-                return r["id"]
-        return None
+    @staticmethod
+    def _identity_keys(row) -> list[tuple]:
+        """What makes two records the same person: email, phone, or name together with file name."""
+        keys = []
+        email = (row["email"] or "").strip().lower()
+        if email:
+            keys.append(("email", email))
+        phone = _digits(row["phone"] or "")
+        if len(phone) >= 10:
+            keys.append(("phone", phone))
+        keys.append(("name+file", (row["name"] or "").casefold(), (row["file_name"] or "").casefold()))
+        return keys
+
+    def _identity_index(self, db: sqlite3.Connection) -> dict[tuple, str]:
+        index: dict[tuple, str] = {}
+        for r in db.execute("SELECT id, name, email, phone, file_name FROM candidates ORDER BY id"):
+            for key in self._identity_keys(r):
+                index.setdefault(key, r["id"])
+        return index
 
     def add_candidates(self, rows: list[dict]) -> tuple[list[str], list[tuple[str, str]]]:
         """Save new candidates.
@@ -179,12 +189,14 @@ class Store:
         added, duplicates = [], []
         stamp = now()
         with closing(self._connect()) as db, db:
+            index = self._identity_index(db)  # built once: fast even for thousands of rows
             for raw in rows:
                 row = {k: _text(raw.get(k)) for k in CANDIDATE_FIELDS if k not in ("id", "experience")}
                 row["experience"] = _number(raw.get("experience"))
                 if not row["name"] and not row["skills"]:
                     continue
-                existing = self.find_duplicate(db, row)
+                keys = self._identity_keys(row)
+                existing = next((index[k] for k in keys if k in index), None)
                 if existing:
                     duplicates.append((row["name"], existing))
                     continue
@@ -204,6 +216,8 @@ class Store:
                     "INSERT INTO status_history (candidate_id, status, changed_at) VALUES (?, ?, ?)",
                     (new_id, row["status"], row["added"]),
                 )
+                for key in keys:
+                    index.setdefault(key, new_id)  # duplicates inside the same upload too
                 added.append(new_id)
         return added, duplicates
 
