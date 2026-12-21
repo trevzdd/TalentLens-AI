@@ -102,7 +102,7 @@ On *Candidates → Import from a spreadsheet*, upload CSV or Excel. A `Name` col
 
 ## Limitations
 
-- CVs are read by rules, not by a language model. The name, job title and years of experience can be wrong, and only skills from the dictionary (built-in plus yours) are found. That is why everything read from a file can be checked and corrected before it is saved.
+- CVs are read by rules, not by a language model. The name, job title and years of experience can be wrong, and only skills from the dictionary (built-in plus yours) are found. The built-in dictionary has about 190 skills: office, IT, finance, sales and marketing, HR, law, healthcare, teaching, hotels and restaurants, shops, building, factories and warehouses. Add your own in Settings. That is why everything read from a file can be checked and corrected before it is saved.
 - Scanned PDFs (pictures without text) cannot be read: save them as PDF with text, or as DOCX.
 - Password-protected files cannot be read: save a copy without the password.
 - One CV per file.

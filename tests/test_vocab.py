@@ -106,3 +106,60 @@ def test_linkedin_and_regional_levels(vocab):
         "Russian": "C1", "English": "A2"}
     assert dict(vocab.find_languages("ingliz tili: yaxshi; nemis tili: boshlang'ich")) == {
         "English": "B1", "German": "A1"}
+
+
+@pytest.mark.parametrize("text, skills", [
+    ("Python, R, SQL", {"R"}),
+    ("Медсестра процедурного кабинета, первая помощь", {"Nursing", "First Aid"}),
+    ("Erzieherin in einer Kita", {"Early Childhood Education"}),
+    ("Опыт преподавания, репетитор", {"Teaching"}),
+    ("HACCP, повар-кондитер", {"Food Safety", "Cooking"}),
+    ("Kasir dan pelayan restoran", {"Cash Handling", "Table Service"}),
+    ("Hotel front desk, housekeeping", {"Reception", "Housekeeping"}),
+    ("Сварщик, сварка MIG/MAG", {"Welding"}),
+    ("Gabelstaplerschein", {"Forklift Operation"}),
+    ("Охрана труда, ISO 9001, бережливое производство", {"Occupational Safety", "ISO Standards", "Lean Manufacturing"}),
+    ("Составление смет", {"Cost Estimating"}),
+    ("GDPR, договорная работа, судебная практика", {"Data Protection", "Contract Management", "Litigation"}),
+    ("Ish yuritish, hujjatlar bilan ishlash", {"Document Management"}),
+    ("Ingliz tilidan tarjimon", {"Translation"}),
+    ("Стрессоустойчивость, аналитическое мышление", {"Stress Resistance", "Critical Thinking"}),
+    ("Financial statements, controlling", {"Financial Reporting", "Management Accounting"}),
+    ("Cisco CCNA, Windows Server", {"Networking", "System Administration"}),
+])
+def test_skills_of_many_trades(vocab, text, skills):
+    assert skills <= set(vocab.find_skills(text))
+
+
+@pytest.mark.parametrize("text, skill", [
+    ("Recruitment and Rust", "R"),
+    ("Data cleaning, pandas", "Housekeeping"),
+    ("Опыт работы поваром, сметана", "Cost Estimating"),
+    ("フロントエンド開発、レジュメ", "Reception"),
+    ("フロントエンド開発、レジュメ", "Cash Handling"),
+    ("Git repository", "Merchandising"),
+    ("ASCII art", "Cooking"),
+    ("Kita bekerja sama sebagai tim", "Early Childhood Education"),
+    ("em conformidade com a lei", "Compliance"),
+    ("кадровое делопроизводство", "Document Management"),
+    ("Kadrlar ish yuritish", "Document Management"),
+    ("Translational research", "Translation"),
+    ("Tarjimai hol", "Translation"),
+    ("Enseñanza secundaria", "Teaching"),
+    ("Lycée, enseignement supérieur", "Teaching"),
+    ("Ensino médio completo", "Teaching"),
+    ("SPRING 2019 semester", "Spring"),
+    ("Employer branding", "Brand Management"),
+    ("Dynamics of teams", "Microsoft Dynamics"),
+    ("Experience in design", "InDesign"),
+    ("Bediening van machines", "Table Service"),
+    ("Электрический чайник", "Electrical Installation"),
+])
+def test_everyday_words_are_not_skills(vocab, text, skill):
+    assert skill not in vocab.find_skills(text)
+
+
+def test_own_skill_wins_over_built_in_when_naming():
+    v = Vocabulary({"Forklift": ["погрузчик", "montacargas"]})
+    assert v.canonical_skill("montacargas") == "Forklift"
+    assert v.canonical_skill("Gabelstapler") == "Forklift Operation"
