@@ -30,6 +30,92 @@ class UnreadableFile(ValueError):
         self.detail = detail
 
 
+# A ZIP archive of CVs is opened and every CV inside is read. Limits keep a
+# broken or malicious archive from filling the memory.
+ARCHIVE_MAX_FILES = 500
+ARCHIVE_MAX_BYTES = 500 * 1024 * 1024
+ARCHIVE_MAX_FILE_BYTES = 50 * 1024 * 1024
+
+
+def unpack_uploads(files: list[tuple[str, bytes]]) -> tuple[list[tuple[str, bytes]], list[tuple[str, str]]]:
+    """Replace each ZIP archive by the CV files inside it.
+
+    Returns (files as (name, content), problems as (name, reason code)).
+    Names stay unique, so two "cv.pdf" from different folders do not mix up.
+    """
+    out: list[tuple[str, bytes]] = []
+    problems: list[tuple[str, str]] = []
+    for name, content in files:
+        if Path(name).suffix.lower() != ".zip":
+            out.append((name, content))
+            continue
+        try:
+            inner, skipped = _unzip(content)
+        except UnreadableFile as error:
+            problems.append((name, error.code))
+            continue
+        out += inner
+        if skipped:  # one line per archive, not one per photo or spreadsheet in it
+            listed = ", ".join(skipped[:5]) + (f" (+{len(skipped) - 5})" if len(skipped) > 5 else "")
+            problems.append((f"{name} → {listed}", "unsupported"))
+    return _unique_names(out), problems
+
+
+def _unzip(content: bytes) -> tuple[list[tuple[str, bytes]], list[str]]:
+    try:
+        archive = zipfile.ZipFile(BytesIO(content))
+        members = [i for i in archive.infolist() if not i.is_dir()]
+    except (zipfile.BadZipFile, OSError, ValueError, EOFError) as error:
+        raise UnreadableFile("archive", str(error)) from error
+    files, skipped, total = [], [], 0
+    for info in members:
+        name = _zip_name(info)
+        base = name.replace("\\", "/").rsplit("/", 1)[-1]
+        if not base or base.startswith((".", "~$")) or "__MACOSX/" in name:
+            continue  # system files of macOS and Office, not CVs
+        if Path(base).suffix.lower().lstrip(".") not in SUPPORTED_TYPES:
+            skipped.append(base)
+            continue
+        if len(files) >= ARCHIVE_MAX_FILES or info.file_size > ARCHIVE_MAX_FILE_BYTES:
+            raise UnreadableFile("archive_too_big")
+        try:
+            with archive.open(info) as member:
+                data = member.read(ARCHIVE_MAX_FILE_BYTES + 1)
+        except (zipfile.BadZipFile, RuntimeError, NotImplementedError, OSError, ValueError, EOFError) as error:
+            raise UnreadableFile("archive", str(error)) from error  # RuntimeError: password-protected
+        total += len(data)
+        if len(data) > ARCHIVE_MAX_FILE_BYTES or total > ARCHIVE_MAX_BYTES:
+            raise UnreadableFile("archive_too_big")
+        files.append((base, data))
+    return files, skipped
+
+
+def _zip_name(info: zipfile.ZipInfo) -> str:
+    """File names in archives made on Windows are often in the old local code page."""
+    if info.flag_bits & 0x800:
+        return info.filename  # marked as UTF-8
+    raw = info.filename.encode("cp437")
+    for encoding in ("utf-8", "cp866", "cp1251"):
+        try:
+            return raw.decode(encoding)
+        except UnicodeDecodeError:
+            continue
+    return info.filename
+
+
+def _unique_names(files: list[tuple[str, bytes]]) -> list[tuple[str, bytes]]:
+    seen: set[str] = set()
+    out = []
+    for name, content in files:
+        unique, n = name, 1
+        while unique.lower() in seen:
+            n += 1
+            unique = f"{Path(name).stem} ({n}){Path(name).suffix}"
+        seen.add(unique.lower())
+        out.append((unique, content))
+    return out
+
+
 def extract_text(filename: str, content: bytes) -> str:
     ext = Path(filename).suffix.lower().lstrip(".")
     if ext == "pdf":

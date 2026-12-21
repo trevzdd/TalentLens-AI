@@ -12,7 +12,7 @@
 
 | Page | What HR does there |
 |---|---|
-| **Candidates** | Upload CVs (PDF, DOCX, DOC, ODT, RTF, TXT, HTML; many at once). Name, contacts, job title, years of experience, skills and languages are read from each CV; you check and correct them before saving. Duplicates are skipped. Import a list from CSV or Excel. Search and filter, open a candidate's card (details, notes, history of stages, the original CV), change status in bulk, export to CSV. |
+| **Candidates** | Upload CVs (PDF, DOCX, DOC, ODT, RTF, TXT, HTML; many at once, or one ZIP archive with all of them). Name, contacts, job title, years of experience, skills and languages are read from each CV; you check and correct them before saving. Duplicates are skipped. Import a list from CSV or Excel. Search and filter, open a candidate's card (details, notes, history of stages, the original CV), change status in bulk, export to CSV. |
 | **Vacancies** | Paste the vacancy text or upload it as a file and press *Extract requirements*: required skills, nice-to-have skills, languages with levels and minimum experience are filled in. Correct anything, add any skill by typing it, save. |
 | **Find candidates** | Choose a vacancy and get a shortlist from the whole base, with a minimum score and how many to show. Each candidate shows what matched and what is missing. Tick the right people and move them to the next stage. Download the shortlist to Excel or CSV with the score broken down. **Blind screening** hides names, contacts and CV files, so people are judged only by skills, languages and experience. |
 | **Analytics** | Hiring funnel, current statuses, time between stages, time to hire, results by source and by vacancy, new candidates per month. Filter by period and vacancy. |
@@ -113,7 +113,7 @@ On *Candidates → Import from a spreadsheet*, upload CSV or Excel. A `Name` col
 ```
 app.py                     entry point: pages and navigation
 talentlens/
-  text_extract.py          text from PDF, DOCX, DOC, ODT, RTF, HTML, TXT
+  text_extract.py          text from PDF, DOCX, DOC, ODT, RTF, HTML, TXT; unpacks ZIP archives
   vocab.py                 skills, languages and levels in many languages
   cv_parser.py             CV text -> candidate fields
   job_parser.py            vacancy text -> requirements

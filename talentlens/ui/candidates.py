@@ -6,7 +6,7 @@ import streamlit as st
 
 from talentlens.cv_parser import parse_cv_file
 from talentlens.storage import STATUSES
-from talentlens.text_extract import SUPPORTED_TYPES, UnreadableFile
+from talentlens.text_extract import SUPPORTED_TYPES, UnreadableFile, unpack_uploads
 from talentlens.ui.common import (
     csv_bytes, flash, languages_text, notes_text, show_flash, status_label, store, t,
     table_key, vacancy_label, vocab,
@@ -62,7 +62,7 @@ def upload_section(expanded: bool) -> None:
 
     with st.expander("📄 " + t("upload.title"), expanded=expanded):
         files = st.file_uploader(
-            t("upload.files"), type=SUPPORTED_TYPES, accept_multiple_files=True,
+            t("upload.files"), type=[*SUPPORTED_TYPES, "zip"], accept_multiple_files=True,
             key=f"cv_files_{round_}", help=t("upload.files_help"),
         )
         c1, c2 = st.columns(2)
@@ -76,8 +76,9 @@ def upload_section(expanded: bool) -> None:
 
         custom = tuple(sorted((k, tuple(v)) for k, v in s.custom_skills().items()))
         with st.spinner(t("upload.reading")):
-            rows, problems = _parse(tuple((f.name, f.getvalue()) for f in files), custom)
-        for name, code in problems:
+            uploads, problems = unpack_uploads([(f.name, f.getvalue()) for f in files])
+            rows, unreadable = _parse(tuple(uploads), custom)
+        for name, code in problems + unreadable:
             st.error(t("upload.unreadable", file=name, reason=t(f"unreadable.{code}")))
         if not rows:
             return
@@ -98,7 +99,7 @@ def upload_section(expanded: bool) -> None:
         )
         if st.button(t("upload.add", n=len(edited)), type="primary", disabled=edited.empty):
             by_file = {r["file_name"]: r for r in rows}
-            contents = {f.name: f.getvalue() for f in files}
+            contents = dict(uploads)
             new_rows = []
             for _, r in edited.iterrows():
                 original = by_file.get(r.get("file_name"), {})
