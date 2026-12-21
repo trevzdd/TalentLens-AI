@@ -1,10 +1,24 @@
-"""Plain text from CV and job description files (PDF, DOCX, RTF, TXT)."""
+"""Plain text from CV and job description files.
+
+PDF, DOCX, DOC (Word 97-2003), ODT, RTF, HTML and TXT. Only PDF, DOCX and RTF
+need extra packages; the rest is read with Python's standard library.
+"""
 from __future__ import annotations
 
+import logging
+import re
+import struct
+import zipfile
+from html.parser import HTMLParser
 from io import BytesIO
 from pathlib import Path
+from xml.etree import ElementTree
 
-SUPPORTED_TYPES = ["pdf", "docx", "rtf", "txt"]
+SUPPORTED_TYPES = ["pdf", "docx", "doc", "odt", "rtf", "txt", "html", "htm"]
+
+# pypdf reports every small defect of a PDF as a warning; they mean nothing to HR
+# and would fill the window the app runs in.
+logging.getLogger("pypdf").setLevel(logging.ERROR)
 
 
 class UnreadableFile(ValueError):
@@ -27,7 +41,11 @@ def extract_text(filename: str, content: bytes) -> str:
     elif ext == "txt":
         text = _decode(content)
     elif ext == "doc":
-        raise UnreadableFile("old_doc")
+        text = _doc(content)
+    elif ext == "odt":
+        text = _odt(content)
+    elif ext in ("html", "htm"):
+        text = _html(_decode(content))
     else:
         raise UnreadableFile("unsupported", ext)
 
@@ -155,3 +173,247 @@ def _decode(content: bytes) -> str:
         except UnicodeDecodeError:
             continue
     return content.decode("latin-1")
+
+
+# ------------------------------------------------------------------ DOC (Word 97-2003)
+
+
+def _doc(content: bytes) -> str:
+    """Text of an old binary Word file, read through its piece table.
+
+    A .doc file is a small file system (OLE compound file) holding a
+    "WordDocument" stream with the characters and a "0Table"/"1Table" stream
+    that says where each piece of text is and how it is encoded.
+    """
+    if content[:4] == b"PK\x03\x04":  # a .docx saved with the wrong extension
+        return _docx(content)
+    if content[:5] == b"{\\rtf":  # an RTF saved as .doc
+        return _rtf(content)
+    try:
+        streams = _ole_streams(content)
+        word = streams["WordDocument"]
+        flags = struct.unpack_from("<H", word, 0x0A)[0]
+        if flags & 0x0100:  # fEncrypted
+            raise UnreadableFile("encrypted")
+        table = streams["1Table" if flags & 0x0200 else "0Table"]
+        fc_clx, lcb_clx = struct.unpack_from("<II", word, 0x01A2)
+        clx = table[fc_clx:fc_clx + lcb_clx]
+        text = _doc_pieces(word, clx)
+    except UnreadableFile:
+        raise
+    except Exception as error:
+        raise UnreadableFile("broken", str(error)) from error
+    return _clean_doc_text(text)
+
+
+def _doc_pieces(word: bytes, clx: bytes) -> str:
+    i = 0
+    while i < len(clx) and clx[i] == 0x01:  # Prc: formatting, skipped
+        i += 3 + struct.unpack_from("<H", clx, i + 1)[0]
+    if i >= len(clx) or clx[i] != 0x02:
+        raise ValueError("no piece table")
+    lcb = struct.unpack_from("<I", clx, i + 1)[0]
+    plc = clx[i + 5:i + 5 + lcb]
+    n = (lcb - 4) // 12
+    cps = struct.unpack_from(f"<{n + 1}I", plc, 0)
+    parts = []
+    for k in range(n):
+        fc = struct.unpack_from("<I", plc, 4 * (n + 1) + 8 * k + 2)[0]
+        length = cps[k + 1] - cps[k]
+        if fc & 0x40000000:  # 8-bit text (Windows-1252)
+            start = (fc & 0x3FFFFFFF) // 2
+            parts.append(word[start:start + length].decode("cp1252", errors="replace"))
+        else:
+            parts.append(word[fc:fc + 2 * length].decode("utf-16-le", errors="replace"))
+    return "".join(parts)
+
+
+def _clean_doc_text(text: str) -> str:
+    # Field codes: keep what a field shows, drop its instruction (HYPERLINK "mailto:...").
+    text = re.sub(r"\x13[^\x13\x14\x15]*\x14", "", text)
+    text = re.sub(r"\x13[^\x13\x14\x15]*\x15", "", text)
+    text = text.replace("\x15", "")
+    # Tables: every cell ends with \x07 and so does every row.
+    text = text.replace("\x07\r\x07", "\x07\x07").replace("\x07\x07", "\n").replace("\x07", " | ")
+    text = re.sub(r"([:：]) \| ", r"\1 ", text)  # "Name: | Ann" -> "Name: Ann"
+    text = text.replace("\r", "\n").replace("\x0b", "\n").replace("\x0c", "\n")
+    text = re.sub(r"[\x00-\x08\x0e-\x1f]", "", text)
+    return text
+
+
+def _ole_streams(data: bytes) -> dict[str, bytes]:
+    """The streams of an OLE compound file, by name."""
+    if data[:8] != b"\xd0\xcf\x11\xe0\xa1\xb1\x1a\xe1":
+        raise ValueError("not a Word 97-2003 file")
+    sector = 1 << struct.unpack_from("<H", data, 0x1E)[0]
+    mini_sector = 1 << struct.unpack_from("<H", data, 0x20)[0]
+    first_dir, = struct.unpack_from("<I", data, 0x30)
+    cutoff, first_minifat, n_minifat, first_difat, n_difat = struct.unpack_from("<IIIII", data, 0x38)
+
+    def at(sec: int) -> bytes:
+        start = (sec + 1) * sector
+        return data[start:start + sector]
+
+    difat = [x for x in struct.unpack_from("<109I", data, 0x4C) if x < 0xFFFFFFFA]
+    sec = first_difat
+    for _ in range(n_difat):
+        if sec >= 0xFFFFFFFA:
+            break
+        entries = struct.unpack(f"<{sector // 4}I", at(sec))
+        difat += [x for x in entries[:-1] if x < 0xFFFFFFFA]
+        sec = entries[-1]
+    fat: list[int] = []
+    for sec in difat:
+        fat += struct.unpack(f"<{sector // 4}I", at(sec))
+
+    def chain(start: int, table: list[int], limit: int) -> list[int]:
+        out, sec = [], start
+        while sec < 0xFFFFFFFA and len(out) < limit:
+            out.append(sec)
+            sec = table[sec] if sec < len(table) else 0xFFFFFFFE
+        return out
+
+    limit = len(data) // sector + 1
+    directory = b"".join(at(s) for s in chain(first_dir, fat, limit))
+    entries = []
+    for off in range(0, len(directory) - 127, 128):
+        name_len = struct.unpack_from("<H", directory, off + 0x40)[0]
+        name = directory[off:off + max(name_len - 2, 0)].decode("utf-16-le", errors="ignore")
+        kind = directory[off + 0x42]
+        start, size = struct.unpack_from("<IQ", directory, off + 0x74)
+        entries.append((name, kind, start, size))
+    root = next(e for e in entries if e[1] == 5)
+    mini_stream = b"".join(at(s) for s in chain(root[2], fat, limit))[:root[3]]
+    minifat: list[int] = []
+    for sec in chain(first_minifat, fat, limit)[:n_minifat]:
+        minifat += struct.unpack(f"<{sector // 4}I", at(sec))
+
+    streams = {}
+    for name, kind, start, size in entries:
+        if kind != 2:
+            continue
+        if size < cutoff:
+            pieces = chain(start, minifat, len(mini_stream) // mini_sector + 1)
+            body = b"".join(mini_stream[s * mini_sector:(s + 1) * mini_sector] for s in pieces)
+        else:
+            body = b"".join(at(s) for s in chain(start, fat, limit))
+        streams[name] = body[:size]
+    return streams
+
+
+# ------------------------------------------------------------------ ODT
+
+
+_ODF_TEXT = "urn:oasis:names:tc:opendocument:xmlns:text:1.0"
+_ODF_TABLE = "urn:oasis:names:tc:opendocument:xmlns:table:1.0"
+_ODF_STYLE = "urn:oasis:names:tc:opendocument:xmlns:style:1.0"
+_ODF_OFFICE = "urn:oasis:names:tc:opendocument:xmlns:office:1.0"
+
+
+def _odt(content: bytes) -> str:
+    try:
+        with zipfile.ZipFile(BytesIO(content)) as z:
+            body = ElementTree.fromstring(z.read("content.xml"))
+            styles = ElementTree.fromstring(z.read("styles.xml")) if "styles.xml" in z.namelist() else None
+    except Exception as error:
+        raise UnreadableFile("broken", str(error)) from error
+    lines: list[str] = []
+    if styles is not None:  # page headers first: contacts often live there
+        for header in styles.iter(f"{{{_ODF_STYLE}}}header"):
+            lines += _odf_lines(header)
+    office_text = body.find(f".//{{{_ODF_OFFICE}}}text")
+    lines += _odf_lines(office_text if office_text is not None else body)
+    return "\n".join(lines)
+
+
+def _odf_lines(element) -> list[str]:
+    lines = []
+    for child in element:
+        tag = child.tag.rsplit("}", 1)[-1]
+        if tag in ("p", "h"):
+            lines.append(_odf_text(child))
+        elif tag == "table":
+            for row in child.iter(f"{{{_ODF_TABLE}}}table-row"):
+                cells = []
+                for cell in row.findall(f"{{{_ODF_TABLE}}}table-cell"):
+                    text = " ".join(" ".join(_odf_lines(cell)).split())
+                    if not text:
+                        continue
+                    if cells and cells[-1].endswith((":", "：")):
+                        cells[-1] = f"{cells[-1]} {text}"
+                    else:
+                        cells.append(text)
+                lines.append(" | ".join(cells))
+        else:  # lists, sections, frames: look inside
+            lines += _odf_lines(child)
+    return lines
+
+
+def _odf_text(element) -> str:
+    parts = [element.text or ""]
+    for child in element:
+        tag = child.tag.rsplit("}", 1)[-1]
+        if tag == "s":
+            parts.append(" " * int(child.get(f"{{{_ODF_TEXT}}}c", "1")))
+        elif tag == "tab":
+            parts.append(" ")
+        elif tag == "line-break":
+            parts.append("\n")
+        else:
+            parts.append(_odf_text(child))
+        parts.append(child.tail or "")
+    return "".join(parts)
+
+
+# ------------------------------------------------------------------ HTML
+
+
+class _HTMLText(HTMLParser):
+    BLOCKS = {"p", "div", "br", "li", "tr", "h1", "h2", "h3", "h4", "h5", "h6", "section", "article",
+              "header", "footer", "table", "ul", "ol", "dt", "dd", "title"}
+
+    def __init__(self):
+        super().__init__(convert_charrefs=True)
+        self.parts: list[str] = []
+        self.skip = 0
+        self.cell = 0  # inside a table cell, paragraphs are joined with spaces
+
+    def _block(self, tag):
+        if tag == "tr" or not self.cell:
+            self.parts.append("\n")
+        else:
+            self.parts.append(" ")
+
+    def handle_starttag(self, tag, attrs):
+        if tag in ("script", "style", "head"):
+            self.skip += 1
+        elif tag in ("td", "th"):
+            self.cell += 1
+            self.parts.append(" | ")
+        elif tag in self.BLOCKS:
+            self._block(tag)
+
+    def handle_endtag(self, tag):
+        if tag in ("script", "style", "head"):
+            self.skip = max(0, self.skip - 1)
+        elif tag in ("td", "th"):
+            self.cell = max(0, self.cell - 1)
+        elif tag in self.BLOCKS:
+            self._block(tag)
+
+    def handle_data(self, data):
+        if not self.skip:
+            self.parts.append(" ".join(data.split()) if data.strip() else " ")
+
+
+def _html(markup: str) -> str:
+    parser = _HTMLText()
+    parser.feed(markup)
+    lines = []
+    for line in "".join(parser.parts).split("\n"):
+        line = " ".join(line.split()).strip(" |")
+        line = re.sub(r"\s*\|\s*(?:\|\s*)+", " | ", line)  # empty cells
+        line = re.sub(r"([:：]) \| ", r"\1 ", line)
+        if line or (lines and lines[-1]):
+            lines.append(line)
+    return "\n".join(lines)

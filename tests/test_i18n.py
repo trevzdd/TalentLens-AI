@@ -39,8 +39,12 @@ def test_dynamic_keys_exist():
 
     for status in STATUSES:
         assert f"status.{status}" in EN
-    for code in ["old_doc", "unsupported", "no_text", "broken"]:
-        assert f"unreadable.{code}" in EN
+    # every reason a file can be unreadable, as raised in text_extract.py
+    source = (ROOT / "talentlens" / "text_extract.py").read_text(encoding="utf-8")
+    codes = set(re.findall(r'UnreadableFile\("(\w+)"', source))
+    assert {"broken", "no_text", "unsupported", "encrypted"} <= codes
+    for code in codes:
+        assert f"unreadable.{code}" in EN, code
     for state in ["open", "closed"]:
         assert f"vacancy.state_{state}" in EN
     for code in ["no_skills", "no_experience", "no_languages"]:

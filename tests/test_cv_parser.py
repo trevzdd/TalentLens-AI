@@ -100,15 +100,23 @@ def test_age_and_gender_are_not_extracted(vocab):
 
 
 def test_unreadable_files():
-    with pytest.raises(UnreadableFile) as old:
-        extract_text("cv.doc", b"\xd0\xcf\x11\xe0 old word file")
-    assert old.value.code == "old_doc"
-    with pytest.raises(UnreadableFile) as broken:
-        extract_text("cv.pdf", b"not a pdf")
-    assert broken.value.code == "broken"
+    for name, content in [("cv.doc", b"\xd0\xcf\x11\xe0 cut-off word file"), ("cv.pdf", b"not a pdf"),
+                          ("cv.odt", b"not a zip"), ("cv.docx", b"PK\x03\x04 broken")]:
+        with pytest.raises(UnreadableFile) as error:
+            extract_text(name, content)
+        assert error.value.code == "broken", name
     with pytest.raises(UnreadableFile) as other:
-        extract_text("cv.odt", b"...")
+        extract_text("cv.pages", b"...")
     assert other.value.code == "unsupported"
+    with pytest.raises(UnreadableFile) as empty:
+        extract_text("cv.html", b"<html><body>  </body></html>")
+    assert empty.value.code == "no_text"
+
+
+def test_doc_that_is_really_docx_or_rtf(fixture_bytes):
+    """Files are often renamed: a .doc may hold a DOCX or RTF document."""
+    assert "Анна Петрова" in extract_text("cv.doc", fixture_bytes("anna_petrova.docx"))
+    assert "Ann Lee" in extract_text("cv.doc", b"{\\rtf1\\ansi Ann Lee\\par Excel}")
 
 
 def test_text_encodings():

@@ -12,7 +12,7 @@
 
 | Page | What HR does there |
 |---|---|
-| **Candidates** | Upload CVs (PDF, DOCX, RTF, TXT; many at once). Name, contacts, job title, years of experience, skills and languages are read from each CV; you check and correct them before saving. Duplicates are skipped. Import a list from CSV or Excel. Search and filter, open a candidate's card (details, notes, history of stages, the original CV), change status in bulk, export to CSV. |
+| **Candidates** | Upload CVs (PDF, DOCX, DOC, ODT, RTF, TXT, HTML; many at once). Name, contacts, job title, years of experience, skills and languages are read from each CV; you check and correct them before saving. Duplicates are skipped. Import a list from CSV or Excel. Search and filter, open a candidate's card (details, notes, history of stages, the original CV), change status in bulk, export to CSV. |
 | **Vacancies** | Paste the vacancy text or upload it as a file and press *Extract requirements*: required skills, nice-to-have skills, languages with levels and minimum experience are filled in. Correct anything, add any skill by typing it, save. |
 | **Find candidates** | Choose a vacancy and get a shortlist from the whole base, with a minimum score and how many to show. Each candidate shows what matched and what is missing. Tick the right people and move them to the next stage. |
 | **Analytics** | Hiring funnel, current statuses, time between stages, time to hire, results by source and by vacancy, new candidates per month. Filter by period and vacancy. |
@@ -103,7 +103,8 @@ On *Candidates → Import from a spreadsheet*, upload CSV or Excel. A `Name` col
 ## Limitations
 
 - CVs are read by rules, not by a language model. The name, job title and years of experience can be wrong, and only skills from the dictionary (built-in plus yours) are found. That is why everything read from a file can be checked and corrected before it is saved.
-- Scanned PDFs (pictures without text) and old `.doc` files cannot be read: save them as PDF with text or DOCX.
+- Scanned PDFs (pictures without text) cannot be read: save them as PDF with text, or as DOCX.
+- Password-protected files cannot be read: save a copy without the password.
 - One CV per file.
 - The score compares listed skills, not how well someone used them. It helps to sort a large base; the decision is made by a person.
 
@@ -112,7 +113,7 @@ On *Candidates → Import from a spreadsheet*, upload CSV or Excel. A `Name` col
 ```
 app.py                     entry point: pages and navigation
 talentlens/
-  text_extract.py          text from PDF, DOCX, RTF, TXT
+  text_extract.py          text from PDF, DOCX, DOC, ODT, RTF, HTML, TXT
   vocab.py                 skills, languages and levels in many languages
   cv_parser.py             CV text -> candidate fields
   job_parser.py            vacancy text -> requirements
