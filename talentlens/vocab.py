@@ -250,6 +250,7 @@ WORLD_LANGUAGES = [
 # Languages whose names are also matched in CVs (the interface languages).
 NAME_LOCALES = [
     "en", "ru", "uk", "kk", "uz", "uz_Cyrl", "es", "fr", "de", "pt", "it", "tr", "pl", "ar", "hi", "zh", "ja", "ko", "id",
+    "ky", "tg", "az", "tk", "fa", "vi", "nl", "he",
 ]
 _EXTRA_LANGUAGE_NAMES = {
     "en": ["英文"], "zh": ["mandarin", "putonghua", "普通话", "汉语"], "fa": ["farsi"],
@@ -296,6 +297,16 @@ def _name_pattern(name: str, loc: str) -> str:
         return re.escape(base) + r"(?:ча|\s+тили\w*)" if len(base) > 2 else ""
     if loc == "id":
         return r"bahasa\s+" + re.escape(name)
+    if loc == "ky":  # англисче, англис тили
+        base = re.sub(r"(?:ча|че|чо)$", "", name)
+        return re.escape(base) + r"(?:ча|че|чо|\s+тил\w*)" if len(base) > 2 else ""
+    if loc == "tg":  # англисӣ, забони англисӣ (ӣ is often typed as и)
+        base = re.sub(r"ӣ$", "", name)
+        return re.escape(base) + r"[ӣи]" if len(base) > 2 else ""
+    if loc in ("az", "tk"):  # ingilis dili, ingiliscə / iňlis dili
+        base = re.sub(r" dili$", "", name)
+        pattern = re.escape(base) + (r"(?:\s+dil\w*|c[aəe])?" if len(base) > 3 else r"(?:\s+dil\w*|c[aəe])")
+        return pattern.replace("ň", "[ňn]").replace("ý", "[ýy]").replace("ä", "[äa]")
     if loc in ("ru", "uk", "be", "pl", "cs", "sk", "bg", "sr", "hr", "sl", "mk"):
         if " " not in name and len(name) > 5:
             return re.escape(name[:-2]) + r"\w*"
@@ -336,18 +347,22 @@ _LEVEL_WORDS = [
         r"nativ[oa]", r"l[ií]ngua materna", r"madrelingua", r"ana dil\w*", r"j[eę]zyk ojczysty",
         r"ojczyst\w*", r"bahasa ibu", r"(?:ال)?لغة (?:ال)?أم", r"मातृभाषा", "母语", "母語", "ネイティブ", "모국어",
         r"bilingual", r"она тили", r"ўзбек тили она тили",
+        r"эне тил\w*", r"забони модар\w*", r"ana dili", r"ene dili", r"زبان مادری", r"bản ngữ", r"moedertaal",
+        r"שפת אם",
     ]),
     # LinkedIn's levels: Native or Bilingual / Full Professional / Professional Working /
     # Limited Working / Elementary proficiency.
-    ("C2", [r"mastery", r"near[- ]native", r"в совершенстве", r"mukammal", r"мукаммал", r"досконал\w*"]),
+    ("C2", [r"mastery", r"near[- ]native", r"в совершенстве", r"mukammal", r"мукаммал", r"досконал\w*", r"kamil"]),
     ("B2", [
         r"upper[- ]intermediate", r"выше средн\w*", r"вище середн\w*", r"professional working(?: proficiency)?",
         r"very good", r"очень хорош\w*", r"juda yaxshi", r"жуда яхши", r"جيد جد[اًا]+", r"sehr gut\w*",
         r"muy bien", r"tr[èe]s bon\w*", r"(?<!çok )iyi(?: derecede| seviye\w*)?",
+        r"жакшы", r"yaxşı", r"gowy", r"خیلی خوب", r"rất tốt", r"zeer goed", r"טובה מאוד",
     ]),
     ("A2", [
         r"pre[- ]intermediate", r"ниже средн\w*", r"нижче середн\w*", r"elementary(?: proficiency)?",
         r"элементарн\w*", r"со словар\w*", r"lug['‘ʻ’]at (?:bilan|yordamida)", r"луғат (?:билан|[её]рдамида)",
+        r"sơ cấp", r"בסיסית",
     ]),
     ("C1", [
         r"full professional(?: proficiency)?", r"excellent", r"отличн\w*", r"a['‘ʻ’]lo", r"аъло", r"ممتاز", r"çok iyi",
@@ -356,18 +371,23 @@ _LEVEL_WORDS = [
         r"fluid[oa]", r"fluente", r"avanzado", r"avançado", r"avanzato", r"akıcı", r"ileri(?: seviye)?",
         r"biegł\w*", r"lancar", r"fasih", r"بطلاقة", r"متقدم", r"धाराप्रवाह", "流利", "熟练", "精通",
         "ビジネスレベル", "流暢", "유창", "능통",
+        r"озод", r"равон", r"әла", r"əla", r"sərbəst", r"روان", r"مسلط", r"پیشرفته", r"عالی",
+        r"thành thạo", r"lưu loát", r"cao cấp", r"vloeiend", r"uitstekend", r"שוטפת", r"גבוהה",
     ]),
     ("B1", [
         r"limited working(?: proficiency)?", r"conversational", r"good", r"хорош\w*", r"yaxshi", r"яхши", r"جيد",
         r"intermediate", r"средн\w*", r"разговорн\w*", r"середн\w*", r"орта", r"o['‘ʻ’]rta", r"ўрта",
         r"mittelstufe", r"gute kenntnisse", r"interm[eé]di[aá]ri[oa]", r"intermédiaire", r"intermedio",
         r"orta(?: seviye)?", r"średnio\w*", r"menengah", r"متوسط", "中级", "中級", "日常会話", "중급",
+        r"миена", r"орто", r"خوب", r"trung cấp", r"khá", r"tốt", r"gemiddeld", r"redelijk", r"goed", r"בינונית", r"טובה",
     ]),
     ("A1", [
         r"beginner", r"starter", r"basic", r"начальн\w*", r"базов\w*", r"notions", r"бошланғич",
         r"початков\w*", r"бастапқы", r"boshlang['‘ʻ’]ich", r"grundkenntniss\w*", r"anf[äa]nger\w*",
         r"d[ée]butant", r"b[áa]sico", r"principiante", r"elementare", r"başlangıç", r"temel",
         r"podstawow\w*", r"dasar", r"مبتدئ", r"أساسي", "初级", "初級", "基础", "초급",
+        r"башталгыч", r"ибтидоӣ", r"başlanğıc", r"başlangyç", r"مبتدی", r"cơ bản", r"basiskennis", r"beginner",
+        r"מתחילים",
     ]),
 ]
 # Letters of scripts that put spaces between words. A term must not touch
@@ -375,7 +395,7 @@ _LEVEL_WORDS = [
 _LETTER = r"[0-9A-Za-z_\u00C0-\u024F\u0370-\u03FF\u0400-\u052F+#]"
 _CEFR = re.compile(rf"(?<!{_LETTER})([abcавс])\s?([12])\+?(?!{_LETTER})", re.IGNORECASE)
 _CYRILLIC = {"а": "a", "в": "b", "с": "c"}
-_SEGMENT = re.compile(r"[,;\n•·，、；]")
+_SEGMENT = re.compile(r"[,;\n•·，、；،؛]")
 
 
 def normalise(text: str) -> str:
@@ -544,7 +564,7 @@ def split_list(value) -> list[str]:
         return []
     if isinstance(value, (list, tuple)):
         return [str(v).strip() for v in value if str(v).strip()]
-    return [item.strip() for item in re.split(r"[,;\n]", str(value)) if item.strip()]
+    return [item.strip() for item in re.split(r"[,;\n，、；،؛]", str(value)) if item.strip()]
 
 
 def format_languages(items: list[tuple[str, str | None]]) -> str:
