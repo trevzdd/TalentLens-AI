@@ -76,3 +76,48 @@ def test_regional_vacancies(text, title, years, languages, vocab):
     assert job.title == title
     assert job.min_experience == years
     assert sorted(job.languages) == sorted(languages)  # nice-to-have languages are not required
+
+
+@pytest.mark.parametrize("text, title, years, must, nice, languages", [
+    ("Вакансия: Башкы бухгалтер\nТалаптар:\n- кеминде 3 жыл тажрыйба\n- 1C, Excel, салык эсеби\n"
+     "- орус тили (эркин)\nАртыкчылык:\n- англис тили",
+     "Башкы бухгалтер", 3.0, {"Excel", "1C", "Taxation"}, set(), [("Russian", "C1")]),
+    ("Ҷои холӣ: Барномасоз\nТалабот:\n- на камтар аз 2 сол таҷриба\n- Python, SQL\n- забони русӣ\n"
+     "Бартарӣ дорад: Docker",
+     "Барномасоз", 2.0, {"Python", "SQL"}, {"Docker"}, [("Russian", None)]),
+    ("Vəzifə: HR mütəxəssisi\nTələblər:\n- ən azı 3 il iş təcrübəsi\n- işə qəbul, əmək qanunvericiliyi\n"
+     "- rus dili (B2)\nÜstünlükdür: ingilis dili, danışıqlar",
+     "HR mütəxəssisi", 3.0, {"Recruitment", "Labour Law"}, {"Negotiation"}, [("Russian", "B2")]),
+    ("Wezipe: Inžener\nTalaplar:\n- azyndan 5 ýyl iş tejribesi\n- AutoCAD, MS Excel\n- rus dili\n"
+     "Artykmaçlyk: iňlis dili",
+     "Inžener", 5.0, {"Excel", "AutoCAD"}, set(), [("Russian", None)]),
+    ("عنوان شغلی: کارشناس منابع انسانی\nشرایط احراز:\n- حداقل ۳ سال سابقه کار\n"
+     "- جذب و استخدام، قانون کار، اکسل\n- زبان انگلیسی (B2)\nمزیت: مذاکره",
+     "کارشناس منابع انسانی", 3.0, {"Excel", "Recruitment", "Labour Law"}, {"Negotiation"},
+     [("English", "B2")]),
+    ("Vị trí: Chuyên viên phân tích dữ liệu\nYêu cầu:\n- Ít nhất 2 năm kinh nghiệm\n"
+     "- Python, SQL, Power BI\n- Tiếng Anh (B2)\nƯu tiên: Tableau",
+     "Chuyên viên phân tích dữ liệu", 2.0, {"Python", "SQL", "Power BI", "Data Analysis"},
+     {"Tableau"}, [("English", "B2")]),
+    ("Functie: Accountmanager\nFunctie-eisen:\n- minimaal 3 jaar werkervaring in verkoop\n"
+     "- CRM, Salesforce\n- Engels (C1)\nPré: Duits",
+     "Accountmanager", 3.0, {"Sales", "CRM", "Salesforce"}, set(), [("English", "C1")]),
+    ("תפקיד: מפתח/ת Python\nדרישות:\n- לפחות 3 שנות ניסיון\n- Python, Django, SQL\n"
+     "- אנגלית ברמה גבוהה\nיתרון: Docker",
+     "מפתח/ת Python", 3.0, {"Python", "SQL", "Django"}, {"Docker"}, [("English", "C1")]),
+], ids=["ky", "tg", "az", "tk", "fa", "vi", "nl", "he"])
+def test_more_regional_vacancies(text, title, years, must, nice, languages, vocab):
+    job = parse_job(text, vocab)
+    assert job.title == title
+    assert job.min_experience == years
+    assert set(job.must_skills) == must
+    assert set(job.nice_skills) == nice
+    assert sorted(job.languages) == sorted(languages)
+
+
+@pytest.mark.parametrize("text", [
+    "тажрыйбасыз", "бе таҷриба", "təcrübəsiz", "tejribesiz", "بدون سابقه",
+    "Không cần kinh nghiệm", "Geen ervaring vereist", "ללא ניסיון",
+])
+def test_no_experience_in_more_languages(text):
+    assert find_min_experience(text) == 0

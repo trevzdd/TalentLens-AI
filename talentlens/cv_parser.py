@@ -28,6 +28,10 @@ SECTION_HEADINGS = {
         r"esperienz[ae](?: lavorativ[ae]| professional[ei])?", r"i[şs] deneyimi", r"deneyim",
         r"do[śs]wiadczenie(?: zawodowe)?", r"pengalaman(?: kerja)?", r"الخبرة(?: العملية| المهنية)?",
         r"कार्य अनुभव", r"अनुभव", "工作经历", "工作经验", "職歴", "職務経歴", "경력", "경력 사항",
+        r"иш тажрыйбасы", r"тажрыйба", r"таҷрибаи корӣ", r"фаъолияти меҳнатӣ", r"таҷриба",
+        r"i[şs] t[əe]cr[üu]b[əe]si", r"t[əe]cr[üu]b[əe]", r"[əe]m[əe]k f[əe]aliyy[əe]ti", r"i[şs] tejribesi", r"tejribe",
+        r"zähmet ýoly", r"سوابق (?:کاری|شغلی)", r"سابقه (?:کاری|کار)", r"تجربه (?:کاری|کار)", r"تجربیات",
+        r"kinh nghiệm(?: làm việc)?", r"werkervaring", r"ervaring", r"loopbaan", r"ניסיון(?: תעסוקתי| מקצועי)?",
     ],
     "education": [
         r"education", r"courses", r"образование", r"курсы", r"повышение квалификации", r"освіта",
@@ -35,6 +39,8 @@ SECTION_HEADINGS = {
         r"[ée]ducation", r"ausbildung", r"bildungsweg", r"studium", r"educa[çc][ãa]o", r"forma[çc][ãa]o",
         r"istruzione", r"formazione", r"e[ğg]itim", r"wykszta[łl]cenie", r"pendidikan", r"التعليم",
         r"शिक्षा", "教育背景", "教育经历", "学歴", "학력",
+        r"билими?", r"маълумот", r"таҳсилот", r"t[əe]hsil", r"bilimi?", r"تحصیلات", r"سوابق تحصیلی",
+        r"học vấn", r"trình độ học vấn", r"opleiding(?:en)?", r"onderwijs", r"השכלה",
     ],
     "skills": [
         r"(?:key |technical |core |top )?skills", r"(?:ключевые |профессиональные )?навыки", r"компетенции",
@@ -43,6 +49,8 @@ SECTION_HEADINGS = {
         r"kenntnisse", r"f[äa]higkeiten", r"kompetenzen", r"compet[êe]ncias", r"competenze",
         r"yetenekler", r"beceriler", r"umiej[ęe]tno[śs]ci", r"keahlian", r"keterampilan", r"المهارات",
         r"कौशल", "技能", "专业技能", "スキル", "기술", "보유 기술",
+        r"көндүмдөр", r"малакаҳо", r"bacar[ıi]qlar", r"endikler", r"başarnyklar", r"مهارت[\u200c ]?ها",
+        r"kỹ năng", r"vaardigheden", r"competenties", r"כישורים", r"מיומנויות",
     ],
     "languages": [
         r"languages?", r"language skills", r"языки", r"знание языков", r"владение языками",
@@ -50,6 +58,8 @@ SECTION_HEADINGS = {
         r"idiomas", r"langues", r"sprachen", r"sprachkenntnisse", r"l[íi]nguas", r"lingue",
         r"diller", r"yabanc[ıi] dil(?:ler)?", r"j[ęe]zyki(?: obce)?", r"bahasa", r"اللغات",
         r"भाषाएँ", r"भाषाएं", "语言能力", "语言", "語学", "語学力", "언어", "외국어",
+        r"тилдер", r"забонҳо", r"dill[əe]r", r"dil bilikl[əe]ri", r"زبان[\u200c ]?ها", r"زبان[\u200c ]?های خارجی",
+        r"ngoại ngữ", r"ngôn ngữ", r"talen(?:kennis)?", r"שפות",
     ],
     "position": [
         r"desired position", r"objective", r"желаемая должность(?: и зарплата)?", r"бажана посада",
@@ -67,6 +77,10 @@ SECTION_HEADINGS = {
         r"perfil", r"resumen", r"contacto", r"profil", r"[àa] propos", r"kontakt", r"sobre mim",
         r"contatti", r"profilo", r"hakk[ıi]mda", r"ileti[şs]im", r"o mnie", r"tentang saya",
         r"نبذة", r"معلومات الاتصال", "个人简介", "自我评价", "联系方式", "自己PR", "連絡先", "자기소개", "연락처",
+        r"өзүм жөнүндө", r"байланыш", r"дар бораи худ", r"тамос", r"haqq[ıi]mda", r"[əe]laq[əe]", r"şəxsi məlumatlar",
+        r"özüm barada", r"habarlaşmak üçin", r"درباره من", r"اطلاعات (?:تماس|شخصی|فردی)", r"thông tin (?:cá nhân|liên hệ)",
+        r"giới thiệu bản thân", r"profiel", r"over mij", r"contactgegevens", r"persoonlijke gegevens",
+        r"פרטים אישיים", r"פרטי קשר", r"על עצמי", r"תקציר",
     ],
 }
 _HEADING_RE = {
@@ -92,12 +106,20 @@ MONTHS = {
     # Kazakh
     "қаң": 1, "ақп": 2, "нау": 3, "сәу": 4, "мам": 5, "мау": 6, "шіл": 7, "там": 8, "қыр": 9,
     "қаз": 10, "қар": 11, "жел": 12,
+    # Azerbaijani, Turkmen, Dutch
+    "avq": 8, "ýan": 1, "few": 2, "maý": 5, "awg": 8, "noý": 11, "maa": 3, "mei": 5,
+    # Hebrew
+    "ינו": 1, "פבר": 2, "מרץ": 3, "אפר": 4, "מאי": 5, "יונ": 6, "יול": 7, "אוג": 8, "ספט": 9, "אוק": 10,
+    "נוב": 11, "דצמ": 12,
+    # Persian names of the Western months
+    "ژان": 1, "فور": 2, "مار": 3, "آور": 4, "سپت": 9, "اکت": 10, "نوا": 11, "دسا": 12,
 }
 # Months whose first three letters are shared by two months.
 MONTHS_FULL = {
     "iyun": 6, "iyul": 7, "июнь": 6, "июль": 7, "juin": 6, "juillet": 7, "juil": 7,
     "junio": 6, "julio": 7, "junho": 6, "julho": 7, "juni": 6, "juli": 7,
     "мамыр": 5, "маусым": 6, "қазан": 10, "қараша": 11, "march": 3, "may": 5, "mart": 3,
+    "iýun": 6, "iýul": 7, "مه": 5, "ژوئن": 6, "ژوئیه": 7, "اوت": 8,
 }
 
 
@@ -113,10 +135,14 @@ _PRESENT = (
     r"теперішній час|дотепер|қазіргі уақыт\w*|hozirgi vaqt\w*|hozirgacha|"
     r"actualidad|presente|actual|aujourd['’]hui|pr[ée]sent|heute|aktuell|bis heute|atual|atualmente|"
     r"oggi|in corso|g[üu]n[üu]m[üu]z|halen|devam ediyor|obecnie|sekarang|"
-    r"至今|现在|現在|현재|حتى الآن|الآن|वर्तमान"
+    r"至今|现在|現在|현재|حتى الآن|الآن|वर्तमान|"
+    r"азыркы (?:убак|күн)\w*(?: чейин)?|то имрӯз|то ҳол|ҳоло|hal-haz[ıi]rda|haz[ıi]rda|indiy[əe]d[əe]k|"
+    r"bu g[üu]n[əe] q[əe]d[əe]r|häzirki wagt\w*(?: çenli)?|şu wagta çenli|تا ?کنون|کنون|اکنون|"
+    r"hiện (?:tại|nay)|nay|heden|nu|היום|כיום"
 )
+_RANGE_SEP = r"-|–|—|~|〜|to|по|until|till|bis|à|a|até|al|hasta|до|то|tot|t/m|تا|עד|đến"
 DATE_RANGE = re.compile(
-    rf"(?<!\d){_date('s')}\s*(?:-|–|—|~|〜|to|по|until|till|bis|à|a|até|al|hasta|до)\s*"
+    rf"(?<!\d){_date('s')}\s*(?:{_RANGE_SEP})\s*"
     rf"(?:(?P<present>{_PRESENT})|{_date('e')})(?!\d)",
     re.IGNORECASE,
 )
@@ -145,7 +171,8 @@ _SEP = r"\s*[:：\-–—]\s*"
 NAME_LABEL = re.compile(
     r"^\s*(?:full name|name|фио|ф\.и\.о\.|имя|піб|ім'я|аты-жөні|nombre(?: completo)?|nom complet|nom|"
     r"nome(?: completo)?|vor- und nachname|ad soyad|imię i nazwisko|ism|nama(?: lengkap)?|"
-    r"姓名|氏名|名前|이름|성명|الاسم|नाम)" + _SEP + r"(.+)$",
+    r"姓名|氏名|名前|이름|성명|الاسم|नाम|аты-жөнү|ном(?: ва насаб)?|ad,? soyad|ady,? famili[ýy]asy|"
+    r"نام(?: و نام خانوادگی)?|họ (?:và )?tên|naam|שם(?: מלא)?)" + _SEP + r"(.+)$",
     re.I | re.M,
 )
 # A Chinese, Japanese or Korean name on its own line ("王芳", "山田 太郎", "김민수").
@@ -156,6 +183,7 @@ CJK_NAME = re.compile(r"^(?:[\u4e00-\u9fff]{2,4}|[\u4e00-\u9fff]{1,3}\s[\u4e00-\
 NAME_PARTICLES = {
     "van", "der", "den", "de", "del", "della", "la", "le", "von", "zu", "da", "di", "du", "dos", "das",
     "bin", "binti", "ibn", "al", "el", "ben", "y", "e",
+    "qızı", "oğlu", "qizi", "ogli", "кызы", "уулу", "қызы", "ұлы",
 }
 _APOSTROPHES = "'’‘ʻʼ`"
 
@@ -201,7 +229,8 @@ def _capitalise_name(line: str) -> str:
 # Titles of the document itself, never a person's name.
 NOT_A_NAME = re.compile(
     r"resume|résumé|curriculum|vitae|\bcv\b|резюме|lebenslauf|ma['‘ʻ’]?lumotnoma|маълумотнома|объективка|"
-    r"obyektivka|түйіндеме|özgeçmiş|ozgecmis|życiorys|currículo|السيرة الذاتية|简历|履歴書|이력서",
+    r"obyektivka|түйіндеме|özgeçmiş|ozgecmis|życiorys|currículo|السيرة الذاتية|简历|履歴書|이력서|"
+    r"rezýume|t[əe]rc[üu]meyi-?hal|رزومه|sơ yếu lý lịch|lý lịch|קורות חיים",
     re.I,
 )
 POSITION_LABEL = re.compile(
@@ -219,7 +248,11 @@ PERSONAL = re.compile(
     r"alter|geschlecht|staatsangehörigkeit|geburtsdatum|idade|età|yaş|cinsiyet|uyruk|wiek|płeć|"
     r"usia|jenis kelamin|年龄|性别|出生|国籍|年齢|性別|나이|성별|العمر|الجنس|आयु|लिंग|"
     r"nationality|национальность|millati|миллати|ұлты|tug['‘’ʻ]ilgan|туғилган|туған|partiyaviyligi|партиявийлиги|"
-    r"uyruğu|staatsangehörigkeit|nacionalidad|الجنسية)\b",
+    r"uyruğu|staatsangehörigkeit|nacionalidad|الجنسية|"
+    r"туулган|жарандыгы|улуту|үй-бүлөлүк абалы|дареги|санаи таваллуд|миллат|шаҳрвандӣ|суроға|"
+    r"doğum tarixi|vətəndaşlıq|ailə vəziyyəti|ünvan|doglan senesi|milleti|raýatlygy|maşgala ýagdaýy|"
+    r"تاریخ تولد|وضعیت تاهل|جنسیت|ملیت|سن|آدرس|ngày sinh|giới tính|quốc tịch|tình trạng hôn nhân|địa chỉ|"
+    r"geboortedatum|nationaliteit|geslacht|burgerlijke staat|adres|תאריך לידה|מצב משפחתי|גיל|מין|כתובת|אזרחות)\b",
     re.I,
 )
 
@@ -228,7 +261,8 @@ LANGUAGE_LABEL = re.compile(
     r"^\s*(?:languages?|language skills|foreign languages|знание языков|владение языками|иностранные языки|языки|"
     r"знання мов|мови|тілдер|шет тілдері|qaysi chet tillarini biladi|chet tillari|tillar|"
     r"қайси чет тилларини билади|чет тиллари|idiomas|langues|sprachen|sprachkenntnisse|l[íi]nguas|lingue|"
-    r"yabanc[ıi] dil(?:ler)?|diller|j[ęe]zyki(?: obce)?|bahasa|اللغات|भाषाएँ|语言能力|语言|語学|외국어|언어)"
+    r"yabanc[ıi] dil(?:ler)?|diller|j[ęe]zyki(?: obce)?|bahasa|اللغات|भाषाएँ|语言能力|语言|語学|외국어|언어|"
+    r"тилдер|забонҳо|dill[əe]r|زبان[\u200c ]?ها|ngoại ngữ|talen|שפות)"
     r"\s*[:：\-–—]\s*(.+)$",
     re.I | re.M,
 )
@@ -236,7 +270,8 @@ EMAIL = re.compile(r"[\w.+-]+@[\w-]+(?:\.[\w-]+)*\.[a-zа-я]{2,}", re.I)
 PHONE = re.compile(r"(?<![\w+(])(?:\+|\()?\d[\d\s()\-.]{7,}\d(?!\w)")
 PHONE_WORDS = re.compile(
     r"phone|mobile|tel|тел|моб|whatsapp|telegram|viber|handy|téléphone|teléfono|telefone|cep|"
-    r"هاتف|الهاتف|جوال|电话|手机|電話|携帯|전화|휴대폰",
+    r"هاتف|الهاتف|جوال|电话|手机|電話|携帯|전화|휴대폰|mobil|تلفن|موبایل|همراه|điện thoại|sđt|đt|"
+    r"telefoon|mobiel|טלפון|נייד",
     re.I,
 )
 YEAR = re.compile(r"(?<!\d)(?:19|20)\d{2}(?!\d)")
@@ -381,37 +416,63 @@ def find_position(text: str, sections: dict[str, str], name: str) -> str:
 def _month(token: str | None, default: int) -> int:
     if not token:
         return default
-    token = token.lower().rstrip(".")
+    token = token.lower().replace("i̇", "i").rstrip(".")
     if token.isdigit():
         return min(max(int(token), 1), 12)
     return MONTHS_FULL.get(token) or MONTHS.get(token[:3], default)
 
 
 def _is_month_word(word: str) -> bool:
-    word = word.lower().rstrip(".")
+    word = word.lower().replace("i̇", "i").rstrip(".")
     return word in MONTHS_FULL or (len(word) >= 3 and word[:3] in MONTHS)
 
 
 # "2019 y.", "2015 г.", "2017 ж.", "2014-2016 yy.", "2010-2013 йй." -> just the years.
 _YEAR_SUFFIX = re.compile(
-    r"((?:19|20)\d{2})\s*(?:yy?|yil\w*|йй?|йил\w*|жж?|жыл\w*|гг?|года?|году|r|rok\w*|yıl\w*)\.?(?=[\s,;:–—\-)]|$)",
+    r"((?:19|20)\d{2})\s*-?\s*(?:yy?|yil\w*|йй?|йил\w*|жж?|жыл\w*|гг?|года?|году|r|rok\w*|yıl\w*|ý|ýyl\w*|il)\.?(?=[\s,;:–—\-)]|$)",
     re.I,
 )
 # "2019 sentabr", "2017 қыркүйек" (year first, as in Uzbek and Kazakh) -> "sentabr 2019".
 _YEAR_THEN_MONTH = re.compile(r"((?:19|20)\d{2})\s+([^\W\d_]{3,10}\.?)")
 # "since 2020", "seit 04/2021", "Depuis janvier 2022", "с 2019": still working there.
 _SINCE = re.compile(
-    rf"(?:^|(?<=[\s(|:;,]))(?:since|from|seit|ab|depuis|desde|dal|dall['’]|od|с|з|бастап|dan)\s+{_date('s')}"
+    rf"(?:^|(?<=[\s(|:;,]))(?:since|from|seit|ab|depuis|desde|dal|dall['’]|od|с|з|бастап|dan|sinds|vanaf|từ|מאז|از|аз)"
+    rf"\s+{_date('s')}"
     # ...but not "since 2019 to 2021": that is an ordinary range.
-    rf"(?!\s*(?:-|–|—|~|to|по|until|till|bis|à|a|até|al|hasta|до)\s*(?:(?:[^\W\d_]{{3,10}}\.?|\d{{1,2}})[\s./-]*)?(?:19|20)\d{{2}})",
+    rf"(?!\s*(?:{_RANGE_SEP})\s*(?:(?:[^\W\d_]{{3,10}}\.?|\d{{1,2}})[\s./-]*)?(?:19|20)\d{{2}})",
     re.I,
 )
 
 
+# Persian (Solar Hijri) months and how they line up with Western ones (approximately).
+_PERSIAN_MONTHS = {
+    "فروردین": 4, "اردیبهشت": 5, "خرداد": 6, "تیر": 7, "مرداد": 8, "شهریور": 9,
+    "مهر": 10, "آبان": 11, "آذر": 12, "دی": 1, "بهمن": 2, "اسفند": 3,
+}
+_PERSIAN_LETTERS = re.compile(r"[پچژگکی]")
+
+
+def _persian_calendar(text: str) -> str:
+    """Iranian CVs count years from the Solar Hijri calendar: 1397 is 2018."""
+    if not _PERSIAN_LETTERS.search(text):
+        return text
+
+    def month_year(m: re.Match) -> str:
+        month, year = _PERSIAN_MONTHS[m.group(1)], int(m.group(2))
+        return f"{month}/{year + (622 if month <= 3 else 621)}"
+
+    months = "|".join(_PERSIAN_MONTHS)
+    text = re.sub(rf"(?<!\w)({months})\s*(1[34]\d{{2}})(?!\d)", month_year, text)
+    return re.sub(r"(?<!\d)(1[34]\d{2})(?!\d)", lambda m: str(int(m.group(1)) + 621), text)
+
+
 def _prepare_dates(text: str) -> str:
     """Rewrite dates written in local ways into the forms DATE_RANGE understands."""
+    text = _persian_calendar(normalise(text))
+    # "Tháng 6/2016", "tháng 6 năm 2016" (Vietnamese) -> "6/2016"
+    text = re.sub(r"tháng\s*(\d{1,2})\s*(?:/|năm)\s*((?:19|20)\d{2})", r"\1/\2", text, flags=re.I)
     # "2018年3月" (Chinese, Japanese) and "2018년 3월" (Korean) -> "3.2018"
-    text = re.sub(r"((?:19|20)\d{2})\s*[年년]\s*(\d{1,2})\s*[月월]", r"\2.\1", normalise(text))
+    text = re.sub(r"((?:19|20)\d{2})\s*[年년]\s*(\d{1,2})\s*[月월]", r"\2.\1", text)
     text = re.sub(r"((?:19|20)\d{2})\s*[年년]", r"\1", text)
     text = _YEAR_SUFFIX.sub(r"\1", text)
     # "marzo de 2023", "janeiro de 2020" -> "marzo 2023"
@@ -501,7 +562,12 @@ def find_experience(text: str, sections: dict[str, str], today: date | None = No
 # ------------------------------------------------------------------ main
 
 
+# Persian (۱۲۳) and Arabic-Indic (١٢٣) digits are read as 123.
+_DIGITS = str.maketrans("۰۱۲۳۴۵۶۷۸۹٠١٢٣٤٥٦٧٨٩", "01234567890123456789")
+
+
 def parse_cv(text: str, filename: str, vocab: Vocabulary, today: date | None = None) -> ParsedCV:
+    text = text.translate(_DIGITS)
     sections = split_sections(text)
     name, name_found = find_name(text, filename, vocab)
     years, how = find_experience(text, sections, today)

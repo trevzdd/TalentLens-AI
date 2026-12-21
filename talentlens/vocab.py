@@ -238,6 +238,72 @@ SKILL_SYNONYMS: dict[str, list[str]] = {
 for _skill, _extra in SKILL_SYNONYMS.items():
     SKILLS[_skill] = SKILLS[_skill] + _extra
 
+# Design and engineering software, common in CVs of engineers and architects.
+SKILLS.update({
+    "AutoCAD": [r"auto ?cad"],
+    "Revit": [r"revit"],
+    "ArchiCAD": [r"archi ?cad"],
+    "SolidWorks": [r"solid ?works"],
+    "3ds Max": [r"3ds ?max", r"3d ?max"],
+})
+
+# The same common skills in Kyrgyz, Tajik, Azerbaijani, Turkmen, Persian,
+# Vietnamese, Dutch and Hebrew.
+SKILL_SYNONYMS_2: dict[str, list[str]] = {
+    "Data Analysis": [r"маалыматтарды талдоо", r"таҳлили маълумот\w*", r"m[əe]lumatlar[ıi]n t[əe]hlili",
+                      r"maglumatlary seljer\w*", r"تحلیل داده\S*", r"phân tích dữ liệu", r"data[- ]?analyse",
+                      r"ניתוח נתונים"],
+    "Statistics": [r"آمار", r"thống kê", r"statistiek", r"סטטיסטיקה"],
+    "Accounting": [r"бухгалтер\w* эсеп\w*", r"муҳосиб\w*", r"баҳисобгирии бухгалтерӣ", r"mühasibat\w*",
+                   r"buhgalter\w* hasab\w*", r"حسابداری", r"kế toán", r"boekhouding", r"הנהלת חשבונות", r"חשבונאות"],
+    "Taxation": [r"салык\w*", r"андоз\w*", r"vergi\w*", r"salgyt\w*", r"مالیات\S*", r"thuế", r"belasting\w*",
+                 r"fiscaliteit", r"מיסוי"],
+    "Audit": [r"حسابرسی", r"kiểm toán"],
+    "Financial Analysis": [r"maliyy[əe] t[əe]hlili", r"تحلیل مالی", r"phân tích tài chính", r"financi[ëe]le analyse",
+                           r"ניתוח פיננסי"],
+    "Budgeting": [r"büdc[əe]\w*", r"بودجه[\u200c ]?بندی", r"lập ngân sách", r"budgettering", r"תקצוב"],
+    "Payroll": [r"эмгек акы\w* эсепт\w*", r"ҳисоб\w* музди меҳнат", r"[əe]m[əe]k haqq[ıi]\w* hesabla\w*",
+                r"zähmet haky\w* hasapla\w*", r"حقوق و دستمزد", r"tính lương", r"salarisadministratie",
+                r"loonadministratie", r"חישוב שכר"],
+    "Recruitment": [r"кадр\w* тандоо", r"интихоби кадр\w*", r"ҷалби кадр\w*", r"i[şs][əe] q[əe]bul", r"kadr seçimi",
+                    r"işe almak", r"işgär saýla\w*", r"جذب و استخدام", r"جذب نیرو", r"tuyển dụng",
+                    r"werving(?: en selectie)?", r"גיוס(?: עובדים)?"],
+    "Labour Law": [r"эмгек мыйзам\w*", r"эмгек кодекс\w*", r"қонунгузории меҳнат\w*", r"кодекси меҳнат",
+                   r"[əe]m[əe]k qanunvericiliyi", r"[əe]m[əe]k h[üu]ququ", r"[əe]m[əe]k m[əe]c[əe]ll[əe]si",
+                   r"zähmet kanunçylyg\w*", r"zähmet kodeksi", r"قانون کار", r"luật lao động", r"arbeidsrecht",
+                   r"דיני עבודה"],
+    "HR Administration": [r"kadr işi", r"امور اداری پرسنل", r"hành chính nhân sự", r"personeelsadministratie"],
+    "Negotiation": [r"сүйлөшүү\w*", r"гуфтушунид\w*", r"dan[ıi]ş[ıi]q\w*", r"gepleşik\w*", r"مذاکره", r"đàm phán",
+                    r"onderhandel\w*", r"משא ומתן"],
+    "Project Management": [r"долбоор\w* башкаруу", r"идоракунии лоиҳа\w*", r"layih[əe]\w* idar[əe]\w*",
+                           r"taslama\w* dolandyr\w*", r"مدیریت پروژه", r"quản lý dự án", r"projectmanagement",
+                           r"projectleiding", r"ניהול פרויקטים"],
+    "Team Management": [r"команда\w* башкаруу", r"komanda\w* idar[əe]\w*", r"مدیریت تیم", r"quản lý nhóm",
+                        r"teamleiding", r"leidinggeven", r"ניהול צוות"],
+    "Teamwork": [r"командада иштөө", r"komanda işi", r"کار تیمی", r"làm việc nhóm", r"samenwerken", r"עבודת צוות"],
+    "Sales": [r"сатуу", r"фурӯш", r"satuw\w*", r"فروش", r"bán hàng", r"verkoop", r"מכירות"],
+    "Customer Service": [r"кардарларды тейлөө", r"хизматрасонӣ ба мизоҷон", r"müşt[əe]ri xidm[əe]ti",
+                         r"müşt[əe]ril[əe]r[əe] xidm[əe]t", r"müşderi hyzmat\w*", r"خدمات مشتری", r"پشتیبانی مشتری",
+                         r"chăm sóc khách hàng", r"dịch vụ khách hàng", r"klantenservice", r"klantcontact",
+                         r"שירות לקוחות"],
+    "Marketing": [r"marketinq", r"بازاریابی", r"tiếp thị", r"שיווק"],
+    "Logistics": [r"لجستیک", r"hậu cần", r"logistiek", r"לוגיסטיקה"],
+    "Procurement": [r"تدارکات", r"mua hàng", r"inkoop", r"רכש"],
+    "Excel": [r"اکسل", r"אקסל"],
+    "Driving Licence": [r"айдоочулук күбөлүк\w*", r"шаҳодатномаи ронандагӣ", r"sürücülük v[əe]siq[əe]si",
+                        r"sürüjilik şahadatnamasy", r"گواهینامه رانندگی", r"bằng lái xe", r"rijbewijs",
+                        r"רישיון נהיגה"],
+}
+
+
+def _persian_letters(pattern: str) -> str:
+    """Iranian texts are often typed with the Arabic forms of ی and ک."""
+    return pattern.replace("ی", "[یي]").replace("ک", "[کك]")
+
+
+for _skill, _extra in SKILL_SYNONYMS_2.items():
+    SKILLS[_skill] = SKILLS[_skill] + [_persian_letters(x) for x in _extra]
+
 # Languages that can be found in CVs and required in vacancies (ISO 639 codes).
 WORLD_LANGUAGES = [
     "en", "zh", "hi", "es", "fr", "ar", "bn", "pt", "ru", "ur", "id", "de", "ja", "pa", "mr",

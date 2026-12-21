@@ -22,6 +22,8 @@ NICE = re.compile(
     r"w[üu]nschenswert|von vorteil|ein plus|desej[áa]vel|diferencial|ser[áa] um diferencial|"
     r"gradit[oa]|costituisce (?:un )?titolo preferenziale|tercih sebebi|tercihen|artı|mile widziane|"
     r"dibutuhkan nilai plus|nilai plus|diutamakan|يفضل|ميزة إضافية|वांछनीय|"
+    r"артыкчылык\w*|бартарӣ\w*|üstünlük\w*|arzuolunan|artykmaçlyk\w*|مزیت|امتیاز محسوب|ترجیحا|"
+    r"lợi thế|ưu tiên|is een pr[eé]|pr[eé]|pluspunt|strekt tot aanbeveling|יתרון|"
     "优先|加分|者优先|歓迎|尚可|우대",
     re.IGNORECASE,
 )
@@ -35,14 +37,18 @@ OTHER_HEADING = re.compile(
     r"anforderungen|aufgaben|ihr profil|wir bieten|requisitos|atividades|oferecemos|"
     r"requisiti|responsabilit[àa]|offriamo|aranan nitelikler|gereksinimler|i[şs] tan[ıi]m[ıi]|"
     r"wymagania|obowi[ąa]zki|oferujemy|persyaratan|kualifikasi|tanggung jawab|"
-    r"المتطلبات|المسؤوليات|आवश्यकताएँ|"
+    r"المتطلبات|المسؤوليات|आवश्यकताएँ|талаптар|милдеттер|талабот|вазифаҳо|t[əe]l[əe]bl[əe]r|v[əe]zif[əe]l[əe]r|"
+    r"talaplar|wezipeler|الزامات|شرایط احراز|وظایف|yêu cầu|mô tả công việc|quyền lợi|eisen|functie-eisen|"
+    r"wat ga je doen|wij bieden|דרישות|דרישות התפקיד|תיאור התפקיד|"
     "任职要求|岗位要求|岗位职责|工作职责|应聘资格|応募資格|必須|業務内容|자격요건|담당업무)",
     re.IGNORECASE,
 )
 TITLE_LABEL = re.compile(
     r"^\s*(?:job title|position|role|vacancy|должность|вакансия|позиция|посада|вакансія|lavozim|лавозим|"
     r"vakansiya|вакансия|бос орын|бос жұмыс орны|лауазым|bo['‘ʻ’]sh ish o['‘ʻ’]rni|бўш иш ўрни|vaga|"
-    r"puesto|cargo|poste|stelle|position|posizione|pozisyon|stanowisko|posisi|职位|岗位|職種|직무)"
+    r"puesto|cargo|poste|stelle|position|posizione|pozisyon|stanowisko|posisi|职位|岗位|職種|직무|"
+    r"кызмат орду|ҷои холӣ|v[əe]zif[əe]|vakansiya|wezipe|عنوان شغلی|موقعیت شغلی|vị trí(?: tuyển dụng)?|"
+    r"functie|vacature|תפקיד|משרה)"
     r"\s*[:：\-–—]\s*(.+)$",
     re.IGNORECASE | re.MULTILINE,
 )
@@ -50,7 +56,9 @@ NO_EXPERIENCE = re.compile(
     r"no (?:prior )?experience (?:is )?(?:required|needed)|без опыта|опыт не требуется|"
     r"опыт не обязателен|без досвіду|tajribasiz|sin experiencia|sans exp[ée]rience|"
     r"keine (?:berufs)?erfahrung erforderlich|sem experi[êe]ncia|senza esperienza|deneyimsiz|"
-    r"bez do[śs]wiadczenia|tanpa pengalaman|无需经验|経験不問|경력 무관",
+    r"bez do[śs]wiadczenia|tanpa pengalaman|无需经验|経験不問|경력 무관|"
+    r"тажрыйбасыз|бе таҷриба|t[əe]cr[üu]b[əe]siz|tejribesiz|بدون (?:نیاز به )?سابقه|không cần kinh nghiệm|"
+    r"geen ervaring (?:nodig|vereist)|ללא ניסיון",
     re.IGNORECASE,
 )
 
@@ -59,18 +67,22 @@ _RANGE = r"(?:\s*(?:-|–|—|to|до)\s*\d+)?"
 _YEARS = r"\+?\s*(?:years?|yrs?)"
 _LET = r"\+?\s*(?:год\w*|лет)"
 _YEARS_WORDS = (
-    r"(?:años|ans|jahre?n?|anos|anni|y[ıi]l|lat|років|рок\w*|жыл\w*|yil\w*|йил\w*|tahun|سنوات|साल|वर्ष)"
+    r"(?:años|ans|jahre?n?|anos|anni|y[ıi]l|lat|років|рок\w*|жыл\w*|yil\w*|йил\w*|tahun|سنوات|साल|वर्ष|"
+    r"сол\w*|il|ýyl\w*|سال|năm|jaar|שנ\w*)"
 )
 _EXPERIENCE_WORDS = (
     r"(?:experiencia|expérience|experiência|esperienza|berufserfahrung|erfahrung|deneyim\w*|"
-    r"doświadczeni\w*|досвід\w*|тәжірибе\w*|tajriba\w*|тажриба\w*|pengalaman|خبرة|अनुभव)"
+    r"doświadczeni\w*|досвід\w*|тәжірибе\w*|tajriba\w*|тажриба\w*|pengalaman|خبرة|अनुभव|"
+    r"тажрыйба\w*|таҷриба\w*|t[əe]cr[üu]b[əe]\w*|tejribe\w*|سابقه|تجربه|kinh nghiệm|\w*ervaring|ניסיון)"
 )
 MIN_EXPERIENCE = [
     # "al menos 3 años", "minimum 3 ans", "mindestens 3 Jahre", "pelo menos 3 anos",
     # "almeno 3 anni", "en az 3 yıl", "co najmniej 3 lata", "щонайменше 3 роки", "minimal 3 tahun"
     re.compile(
         rf"(?:al menos|m[íi]nim[oa](?: de)?|au moins|minimum|mindestens|pelo menos|almeno|en az|"
-        rf"co najmniej|minimum|щонайменше|не менше|kamida|камида|кемінде|кем дегенде|minimal)\s*{_N}\+?\s*{_YEARS_WORDS}",
+        rf"co najmniej|minimum|щонайменше|не менше|kamida|камида|кемінде|кем дегенде|minimal|"
+        rf"кеминде|жок дегенде|на камтар аз|ҳадди ақал|[əe]n az[ıi]|azyndan|حداقل|ít nhất|tối thiểu|minimaal|"
+        rf"ten minste|לפחות)\s*{_N}\+?\s*{_YEARS_WORDS}",
         re.I,
     ),
     # "4 años de experiencia", "experiencia mínima de 4 años", "3 Jahre Berufserfahrung", "досвід від 2 років"
