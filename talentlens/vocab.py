@@ -724,7 +724,7 @@ WORLD_LANGUAGES = [
 # Languages whose names are also matched in CVs (the interface languages).
 NAME_LOCALES = [
     "en", "ru", "uk", "kk", "uz", "uz_Cyrl", "es", "fr", "de", "pt", "it", "tr", "pl", "ar", "hi", "zh", "ja", "ko", "id",
-    "ky", "tg", "az", "tk", "fa", "vi", "nl", "he",
+    "ky", "tg", "az", "tk", "fa", "vi", "nl", "he", "ur", "bn", "th", "ro", "el", "cs", "ka", "hy",
 ]
 _EXTRA_LANGUAGE_NAMES = {
     "en": ["英文"], "zh": ["mandarin", "putonghua", "普通话", "汉语"], "fa": ["farsi"],
@@ -756,6 +756,17 @@ def _language_patterns() -> tuple[dict[str, list[str]], dict[str, str]]:
     return patterns, codes
 
 
+# Letters that are often typed without their accents.
+_RO_PLAIN = str.maketrans({"ă": "[ăa]", "â": "[âa]", "î": "[îi]", "ș": "[șşs]", "ş": "[șşs]", "ț": "[țţt]", "ţ": "[țţt]"})
+_CS_PLAIN = str.maketrans({
+    "á": "[áa]", "č": "[čc]", "ď": "[ďd]", "é": "[ée]", "ě": "[ěe]", "í": "[íi]", "ň": "[ňn]", "ó": "[óo]",
+    "ř": "[řr]", "š": "[šs]", "ť": "[ťt]", "ú": "[úu]", "ů": "[ůu]", "ý": "[ýy]", "ž": "[žz]",
+})
+_EL_PLAIN = str.maketrans({
+    "ά": "[άα]", "έ": "[έε]", "ή": "[ήη]", "ί": "[ίιϊΐ]", "ό": "[όο]", "ύ": "[ύυϋΰ]", "ώ": "[ώω]",
+})
+
+
 def _name_pattern(name: str, loc: str) -> str:
     """A pattern for a language name in a given language, allowing grammatical endings."""
     name = name.replace("ё", "е").replace("i̇", "i")  # Turkish İ lowercases to i + dot
@@ -781,6 +792,36 @@ def _name_pattern(name: str, loc: str) -> str:
         base = re.sub(r" dili$", "", name)
         pattern = re.escape(base) + (r"(?:\s+dil\w*|c[aəe])?" if len(base) > 3 else r"(?:\s+dil\w*|c[aəe])")
         return pattern.replace("ň", "[ňn]").replace("ý", "[ýy]").replace("ä", "[äa]")
+    if loc in ("fa", "ur"):
+        return _persian_letters(re.escape(name))
+    if loc == "th":  # short names (ไทย, จีน) also mean the country: only after ภาษา ("language")
+        return re.escape(name) if len(name) >= 5 else r"ภาษา\s*" + re.escape(name)
+    if loc == "bn":
+        return re.escape(name) if len(name) >= 4 else re.escape(name) + r"\s*ভাষা"
+    if loc == "ro":  # engleză, engleza, limba engleză, englezei
+        if name == "română":  # plain "romana" is also Italian and Spanish for "Roman"
+            return r"rom[âa]n(?:ă|ei)|român[ăa]|limba\s+romana"
+        base = re.sub(r"[ăa]$", "", name)
+        if len(base) < 3:
+            return ""
+        return re.escape(base).translate(_RO_PLAIN) + (r"(?:[ăa]|ei|e)" if base != name else "")
+    if loc == "cs":  # angličtina, angličtinu, anglictina, anglický jazyk
+        if " " in name or len(name) <= 5:
+            return re.escape(name).translate(_CS_PLAIN)
+        patterns = [re.escape(name[:-2]) + r"\w*"]
+        adjective = re.sub(r"čtina$", "ck", re.sub(r"ština$", "sk", name.replace("němčina", "německ")))
+        if adjective != name:
+            patterns.append(re.escape(adjective) + r"\w*\s+jazyk\w*")
+        return "|".join(patterns).translate(_CS_PLAIN)
+    if loc == "el":  # αγγλικά, γνώση αγγλικών, αγγλική γλώσσα, ΑΓΓΛΙΚΑ (capitals go without accents)
+        if not name.endswith("ά") or len(name) < 6:
+            return re.escape(name).translate(_EL_PLAIN)
+        return re.escape(name[:-1]).translate(_EL_PLAIN) + r"(?:[άα]|[ώω]ν|[ήη]\s+γλ[ώω]σσα)"
+    if loc == "ka":  # ინგლისური, ინგლისურის, ინგლისურად
+        base = re.sub(r"ი$", "", name)
+        return re.escape(base) + r"\w*" if base != name and len(base) >= 4 else re.escape(name)
+    if loc == "hy":  # անգլերեն, անգլերենի, անգլերենով
+        return re.escape(name) + r"\w*" if len(name) >= 4 else re.escape(name)
     if loc in ("ru", "uk", "be", "pl", "cs", "sk", "bg", "sr", "hr", "sl", "mk"):
         if " " not in name and len(name) > 5:
             return re.escape(name[:-2]) + r"\w*"
@@ -807,6 +848,8 @@ def display_language(name: str, ui_language: str = "en") -> str:
         return name
     if ui_language.split("_")[0] == "id" and not local.lower().startswith("bahasa"):
         local = "bahasa " + local  # "Bahasa Inggris": bare "Inggris" also means England
+    if ui_language.split("_")[0] == "th" and not local.startswith("ภาษา"):
+        local = "ภาษา" + local  # "ภาษาอังกฤษ": bare "อังกฤษ" also means England
     return local[:1].upper() + local[1:]
 
 
@@ -818,11 +861,14 @@ _LEVEL_WORDS = [
     ("Native", [
         r"native(?: speaker)?", r"mother tongue", r"родно\w*", r"носител\w*", r"рідн\w*",
         r"ана тіл\w*", r"ona tili", r"muttersprach\w*", r"langue maternelle", r"lengua materna",
-        r"nativ[oa]", r"l[ií]ngua materna", r"madrelingua", r"ana dil\w*", r"j[eę]zyk ojczysty",
+        r"nativ[oaă]?", r"l[ií]ngua materna", r"madrelingua", r"ana dil\w*", r"j[eę]zyk ojczysty",
         r"ojczyst\w*", r"bahasa ibu", r"(?:ال)?لغة (?:ال)?أم", r"मातृभाषा", "母语", "母語", "ネイティブ", "모국어",
         r"bilingual", r"она тили", r"ўзбек тили она тили",
         r"эне тил\w*", r"забони модар\w*", r"ana dili", r"ene dili", r"زبان مادری", r"bản ngữ", r"moedertaal",
         r"שפת אם",
+        r"مادری(?: زبان)?", r"মাতৃভাষা", r"ภาษาแม่", r"เจ้าของภาษา", r"limb[ăa] matern[ăa]", r"matern[ăa]",
+        r"μητρικ[ήη]", r"rodil[ýy] mluv[čc][íi]", r"mate[řr]sk[ýy] jazyk", r"mate[řr][šs]tin\w*",
+        r"მშობლიურ\w*", r"մայրենի",
     ]),
     # LinkedIn's levels: Native or Bilingual / Full Professional / Professional Working /
     # Limited Working / Elementary proficiency.
@@ -832,11 +878,14 @@ _LEVEL_WORDS = [
         r"very good", r"очень хорош\w*", r"juda yaxshi", r"жуда яхши", r"جيد جد[اًا]+", r"sehr gut\w*",
         r"muy bien", r"tr[èe]s bon\w*", r"(?<!çok )iyi(?: derecede| seviye\w*)?",
         r"жакшы", r"yaxşı", r"gowy", r"خیلی خوب", r"rất tốt", r"zeer goed", r"טובה מאוד",
+        r"بہت اچھ\w*", r"খুব ভালো", r"ดีมาก", r"foarte bin\w*", r"foarte bun\w*", r"πολ[ύυ] καλ\w*",
+        r"velmi dobr\w*", r"ძალიან კარგ\w*", r"շատ լավ",
     ]),
     ("A2", [
         r"pre[- ]intermediate", r"ниже средн\w*", r"нижче середн\w*", r"elementary(?: proficiency)?",
         r"элементарн\w*", r"со словар\w*", r"lug['‘ʻ’]at (?:bilan|yordamida)", r"луғат (?:билан|[её]рдамида)",
         r"sơ cấp", r"בסיסית",
+        r"m[íi]rn[ěe] pokro[čc]il\w*",
     ]),
     ("C1", [
         r"full professional(?: proficiency)?", r"excellent", r"отличн\w*", r"a['‘ʻ’]lo", r"аъло", r"ممتاز", r"çok iyi",
@@ -847,6 +896,9 @@ _LEVEL_WORDS = [
         "ビジネスレベル", "流暢", "유창", "능통",
         r"озод", r"равон", r"әла", r"əla", r"sərbəst", r"روان", r"مسلط", r"پیشرفته", r"عالی",
         r"thành thạo", r"lưu loát", r"cao cấp", r"vloeiend", r"uitstekend", r"שוטפת", r"גבוהה",
+        r"সাবলীল", r"คล่อง", r"ดีเยี่ยม", r"avansat\w*", r"excelent\w*", r"[άα]ριστ\w*", r"προχωρημ[έε]ν\w*",
+        r"(?<!st[řr]edn[ěe] )pokro[čc]il\w*", r"v[ýy]born\w*", r"plynul\w*",
+        r"თავისუფ\w*", r"შესანიშნავ\w*", r"ազատ", r"գերազանց",
     ]),
     ("B1", [
         r"limited working(?: proficiency)?", r"conversational", r"good", r"хорош\w*", r"yaxshi", r"яхши", r"جيد",
@@ -854,6 +906,9 @@ _LEVEL_WORDS = [
         r"mittelstufe", r"gute kenntnisse", r"interm[eé]di[aá]ri[oa]", r"intermédiaire", r"intermedio",
         r"orta(?: seviye)?", r"średnio\w*", r"menengah", r"متوسط", "中级", "中級", "日常会話", "중급",
         r"миена", r"орто", r"خوب", r"trung cấp", r"khá", r"tốt", r"gemiddeld", r"redelijk", r"goed", r"בינונית", r"טובה",
+        r"اچھ\w*", r"درمیانی", r"ভালো", r"মাঝারি", r"ปานกลาง", r"intermediar\w*", r"mediu", r"bine",
+        r"καλ[ήηάαόο]", r"μ[έε]τρι\w*", r"st[řr]edn[ěe] pokro[čc]il\w*", r"dobr[áaéeý]", r"dob[řr]e",
+        r"კარგ\w*", r"საშუალო", r"լավ", r"միջին",
     ]),
     ("A1", [
         r"beginner", r"starter", r"basic", r"начальн\w*", r"базов\w*", r"notions", r"бошланғич",
@@ -862,11 +917,14 @@ _LEVEL_WORDS = [
         r"podstawow\w*", r"dasar", r"مبتدئ", r"أساسي", "初级", "初級", "基础", "초급",
         r"башталгыч", r"ибтидоӣ", r"başlanğıc", r"başlangyç", r"مبتدی", r"cơ bản", r"basiskennis", r"beginner",
         r"מתחילים",
+        r"بنیادی", r"ابتدائی", r"প্রাথমিক", r"พื้นฐาน", r"[îi]ncep[ăa]tor\w*", r"de baz[ăa]",
+        r"βασικ\w*", r"αρχ[άα]ρι\w*", r"za[čc][áa]te[čc]n\w*", r"z[áa]kladn\w*",
+        r"საბაზისო", r"დამწყებ\w*", r"սկսնակ", r"բազային", r"հիմնական",
     ]),
 ]
 # Letters of scripts that put spaces between words. A term must not touch
 # one of these on either side; next to Chinese or Japanese characters it may.
-_LETTER = r"[0-9A-Za-z_\u00C0-\u024F\u0370-\u03FF\u0400-\u052F+#]"
+_LETTER = r"[0-9A-Za-z_\u00C0-\u024F\u0370-\u03FF\u0400-\u052F\u0530-\u058F\u10A0-\u10FF\u1C90-\u1CBF\u1F00-\u1FFF+#]"
 _CEFR = re.compile(rf"(?<!{_LETTER})([abcавс])\s?([12])\+?(?!{_LETTER})", re.IGNORECASE)
 _CYRILLIC = {"а": "a", "в": "b", "с": "c"}
 _SEGMENT = re.compile(r"[,;\n•·，、；،؛]")
@@ -899,7 +957,7 @@ def level_rank(level: str | None) -> int:
     return LEVELS.index(level) if level in LEVELS else -1
 
 
-_SPACED = re.compile(r"[a-zа-яіїєқңғүұһөә]", re.IGNORECASE)
+_SPACED = re.compile(r"[a-zа-яіїєқңғүұһөәα-ωά-ώա-ֆა-ჰ]", re.IGNORECASE)
 
 
 def _compile(patterns: list[str]) -> re.Pattern:

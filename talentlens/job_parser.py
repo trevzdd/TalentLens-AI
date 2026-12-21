@@ -24,6 +24,9 @@ NICE = re.compile(
     r"dibutuhkan nilai plus|nilai plus|diutamakan|يفضل|ميزة إضافية|वांछनीय|"
     r"артыкчылык\w*|бартарӣ\w*|üstünlük\w*|arzuolunan|artykmaçlyk\w*|مزیت|امتیاز محسوب|ترجیحا|"
     r"lợi thế|ưu tiên|is een pr[eé]|pr[eé]|pluspunt|strekt tot aanbeveling|יתרון|"
+    r"ترج[یي]ح|اضافی فائدہ|অগ্রাধিকার|অতিরিক্ত যোগ্যতা|พิจารณาเป็นพิเศษ|avantaj\w*|de dorit|"
+    r"επιθυμητ\w*|πλεον[έε]κτημα|θα (?:συν)?εκτιμηθ\w*|v[ýy]hodou|v[íi]t[áa]n\w*|ocen[íi]me|"
+    r"უპირატესობ\w*|სასურველ\w*|ցանկալի|առավելությ\w*|"
     "优先|加分|者优先|歓迎|尚可|우대",
     re.IGNORECASE,
 )
@@ -40,6 +43,11 @@ OTHER_HEADING = re.compile(
     r"المتطلبات|المسؤوليات|आवश्यकताएँ|талаптар|милдеттер|талабот|вазифаҳо|t[əe]l[əe]bl[əe]r|v[əe]zif[əe]l[əe]r|"
     r"talaplar|wezipeler|الزامات|شرایط احراز|وظایف|yêu cầu|mô tả công việc|quyền lợi|eisen|functie-eisen|"
     r"wat ga je doen|wij bieden|דרישות|דרישות התפקיד|תיאור התפקיד|"
+    r"ضروریات|تقاضے|اہلیت|ذمہ داریاں|প্রয়োজনীয়তা|যোগ্যতা|দায়িত্ব|คุณสมบัติ|หน้าที่ความรับผิดชอบ|สวัสดิการ|"
+    r"cerin[țţt]e|responsabilit[ăa][țţt]i|oferim|beneficii|profilul candidatului|"
+    r"απαιτ[ήη]σεις|προσ[όο]ντα|αρμοδι[όο]τητες|προσφ[έε]ρουμε|παροχ[έε]ς|"
+    r"po[žz]adavky|po[žz]adujeme|n[áa]pl[ňn] pr[áa]ce|nab[íi]z[íi]me|co nab[íi]z[íi]me|"
+    r"მოთხოვნები|მოვალეობები|ვთავაზობთ|պահանջներ|պարտականություններ|առաջարկում ենք|"
     "任职要求|岗位要求|岗位职责|工作职责|应聘资格|応募資格|必須|業務内容|자격요건|담당업무)",
     re.IGNORECASE,
 )
@@ -48,8 +56,10 @@ TITLE_LABEL = re.compile(
     r"vakansiya|вакансия|бос орын|бос жұмыс орны|лауазым|bo['‘ʻ’]sh ish o['‘ʻ’]rni|бўш иш ўрни|vaga|"
     r"puesto|cargo|poste|stelle|position|posizione|pozisyon|stanowisko|posisi|职位|岗位|職種|직무|"
     r"кызмат орду|ҷои холӣ|v[əe]zif[əe]|vakansiya|wezipe|عنوان شغلی|موقعیت شغلی|vị trí(?: tuyển dụng)?|"
-    r"functie|vacature|תפקיד|משרה)"
-    r"\s*[:：\-–—]\s*(.+)$",
+    r"functie|vacature|תפקיד|משרה|عہدہ|آسامی|পদের নাম|পদ|ตำแหน่ง(?:งาน)?|titlul postului|post(?:ul)?|"
+    r"pozi[țţt]i[ae]|func[țţt]i[ae]|θ[έε]ση(?: εργασ[ίι]ας)?|(?:pracovn[íi] |n[áa]zev )?pozice|"
+    r"პოზიცია|თანამდებობა|ვაკანსია|պաշտոն|հաստիք|թափուր աշխատատեղ)"
+    r"\s*[:：՝\-–—]\s*(.+)$",
     re.IGNORECASE | re.MULTILINE,
 )
 NO_EXPERIENCE = re.compile(
@@ -58,7 +68,12 @@ NO_EXPERIENCE = re.compile(
     r"keine (?:berufs)?erfahrung erforderlich|sem experi[êe]ncia|senza esperienza|deneyimsiz|"
     r"bez do[śs]wiadczenia|tanpa pengalaman|无需经验|経験不問|경력 무관|"
     r"тажрыйбасыз|бе таҷриба|t[əe]cr[üu]b[əe]siz|tejribesiz|بدون (?:نیاز به )?سابقه|không cần kinh nghiệm|"
-    r"geen ervaring (?:nodig|vereist)|ללא ניסיון",
+    r"geen ervaring (?:nodig|vereist)|ללא ניסיון|تجربہ ضروری نہیں|بغیر تجرب\w*|"
+    r"অভিজ্ঞতার প্রয়োজন নেই|অভিজ্ঞতা ছাড়া|ไม่(?:จำเป็น)?ต้องมีประสบการณ์|ไม่มีประสบการณ์ก็ได้|"
+    r"f[ăa]r[ăa] experien[țţt][ăa]|nu (?:este|e) necesar[ăa] experien[țţt]a|"
+    r"χωρ[ίι]ς (?:προηγο[ύυ]μενη )?εμπειρ[ίι]α|δεν απαιτε[ίι]ται εμπειρ[ίι]α|"
+    r"bez (?:p[řr]edchoz[íi] )?praxe|praxe nen[íi] (?:nutn[áa]|podm[íi]nkou)|"
+    r"გამოცდილების გარეშე|გამოცდილება არ არის სავალდებულო|առանց փորձի|փորձը պարտադիր չէ",
     re.IGNORECASE,
 )
 
@@ -68,12 +83,16 @@ _YEARS = r"\+?\s*(?:years?|yrs?)"
 _LET = r"\+?\s*(?:год\w*|лет)"
 _YEARS_WORDS = (
     r"(?:años|ans|jahre?n?|anos|anni|y[ıi]l|lat|років|рок\w*|жыл\w*|yil\w*|йил\w*|tahun|سنوات|साल|वर्ष|"
-    r"сол\w*|il|ýyl\w*|سال|năm|jaar|שנ\w*)"
+    r"сол\w*|il|ýyl\w*|سال|năm|jaar|שנ\w*|বছর\S*|ปี|ani|an|χρ[όο]νι\w*|χρ[όο]νων|[έε]τη|ετ[ώω]ν|"
+    r"let|rok\w*|წ(?:ე)?ლ\w*|տար(?:ի|վա)\w*)"
+    # a word, not the start of one ("2 analysts" is not "2 ani"); Thai has no spaces between words
+    r"(?![A-Za-z\u00C0-\u024F\u0370-\u03FF\u0400-\u052F\u0530-\u058F\u10A0-\u10FF])"
 )
 _EXPERIENCE_WORDS = (
     r"(?:experiencia|expérience|experiência|esperienza|berufserfahrung|erfahrung|deneyim\w*|"
     r"doświadczeni\w*|досвід\w*|тәжірибе\w*|tajriba\w*|тажриба\w*|pengalaman|خبرة|अनुभव|"
-    r"тажрыйба\w*|таҷриба\w*|t[əe]cr[üu]b[əe]\w*|tejribe\w*|سابقه|تجربه|kinh nghiệm|\w*ervaring|ניסיון)"
+    r"тажрыйба\w*|таҷриба\w*|t[əe]cr[üu]b[əe]\w*|tejribe\w*|سابقه|تجرب\w*|kinh nghiệm|\w*ervaring|ניסיון|"
+    r"অভিজ্ঞতা|ประสบการณ์|experien[țţt][ăae]\w*|εμπειρ[ίι]\w*|prax\w*|zku[šs]enost\w*|გამოცდილებ\w*|փորձ\w*)"
 )
 MIN_EXPERIENCE = [
     # "al menos 3 años", "minimum 3 ans", "mindestens 3 Jahre", "pelo menos 3 anos",
@@ -82,7 +101,8 @@ MIN_EXPERIENCE = [
         rf"(?:al menos|m[íi]nim[oa](?: de)?|au moins|minimum|mindestens|pelo menos|almeno|en az|"
         rf"co najmniej|minimum|щонайменше|не менше|kamida|камида|кемінде|кем дегенде|minimal|"
         rf"кеминде|жок дегенде|на камтар аз|ҳадди ақал|[əe]n az[ıi]|azyndan|حداقل|ít nhất|tối thiểu|minimaal|"
-        rf"ten minste|לפחות)\s*{_N}\+?\s*{_YEARS_WORDS}",
+        rf"ten minste|לפחות|کم از کم|কমপক্ষে|ন্যূনতম|อย่างน้อย|minim(?:um)?|cel pu[țţt]in|"
+        rf"τουλ[άα]χιστον|minim[áa]ln[ěe]|alespo[ňn]|nejm[ée]n[ěe]|მინიმუმ|არანაკლებ|առնվազն)\s*{_N}\+?\s*{_YEARS_WORDS}",
         re.I,
     ),
     # "4 años de experiencia", "experiencia mínima de 4 años", "3 Jahre Berufserfahrung", "досвід від 2 років"

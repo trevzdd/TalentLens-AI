@@ -163,3 +163,33 @@ def test_own_skill_wins_over_built_in_when_naming():
     v = Vocabulary({"Forklift": ["погрузчик", "montacargas"]})
     assert v.canonical_skill("montacargas") == "Forklift"
     assert v.canonical_skill("Gabelstapler") == "Forklift Operation"
+
+
+@pytest.mark.parametrize("text, expected", [
+    ("زبانیں: انگریزی (روانی)، اردو (مادری زبان)", [("English", "C1"), ("Urdu", "Native")]),
+    ("ভাষা: ইংরেজি (সাবলীল), বাংলা (মাতৃভাষা)", [("English", "C1"), ("Bangla", "Native")]),
+    ("ภาษาอังกฤษ ดีมาก\nภาษาไทย ภาษาแม่", [("English", "B2"), ("Thai", "Native")]),
+    ("Limbi străine: engleza - avansat, franceză (de bază)\nLimba maternă: română",
+     [("English", "C1"), ("French", "A1"), ("Romanian", "Native")]),
+    ("Γνώση Αγγλικών: Άριστη\nΓΑΛΛΙΚΑ: Καλή\nΕλληνική γλώσσα (μητρική)",
+     [("English", "C1"), ("French", "B1"), ("Greek", "Native")]),
+    ("Anglický jazyk - mírně pokročilý; němčina – středně pokročilá; čeština (rodilý mluvčí)",
+     [("English", "A2"), ("German", "B1"), ("Czech", "Native")]),
+    ("ენები: ინგლისური - თავისუფლად, რუსული - კარგად, ქართული - მშობლიური",
+     [("English", "C1"), ("Russian", "B1"), ("Georgian", "Native")]),
+    ("Լեզուներ՝ անգլերեն (գերազանց), ռուսերեն (լավ), հայերեն (մայրենի)",
+     [("English", "C1"), ("Russian", "B1"), ("Armenian", "Native")]),
+], ids=["ur", "bn", "th", "ro", "el", "cs", "ka", "hy"])
+def test_languages_in_eight_more_languages(text, expected, vocab):
+    assert sorted(vocab.find_languages(text)) == sorted(expected)
+
+
+@pytest.mark.parametrize("text", [
+    "Bucharest, Romania", "Pizza Romana", "Strada Romana 3",  # Romania / Roman, not the language
+    "ελληνικός πολιτισμός", "Ελληνική Δημοκρατία",  # Greek culture, Greek Republic
+    "ruský trh, anglická literatura",  # Russian market, English literature
+    "Bangkok, ประเทศไทย",  # Thailand
+    "Python, Rust, Go",
+])
+def test_country_and_adjective_words_are_not_languages(text, vocab):
+    assert vocab.find_languages(text) == []

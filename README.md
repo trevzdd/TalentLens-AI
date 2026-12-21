@@ -4,7 +4,7 @@
 
 *Русская версия: [README.ru.md](README.ru.md)*
 
-- **Works in your language.** The interface is available in 26 languages (English, Русский, Українська, Қазақ тілі, Oʻzbekcha, Кыргызча, Тоҷикӣ, Türkmen dili, Azərbaycan dili, Türkçe, Español, Français, Deutsch, Português, Italiano, Nederlands, Polski, العربية, فارسی, עברית, हिन्दी, Bahasa Indonesia, Tiếng Việt, 中文, 日本語, 한국어) and opens in the language of the browser. Arabic, Persian and Hebrew are shown right-to-left. CVs and vacancies can be written in any of them; about 80 world languages are recognised in CVs.
+- **Works in your language.** The interface is available in 34 languages (English, Русский, Українська, Қазақ тілі, Oʻzbekcha, Кыргызча, Тоҷикӣ, Türkmen dili, Azərbaycan dili, ქართული, Հայերեն, Türkçe, Español, Français, Deutsch, Português, Italiano, Nederlands, Polski, Čeština, Română, Ελληνικά, العربية, فارسی, اردو, עברית, हिन्दी, বাংলা, ไทย, Bahasa Indonesia, Tiếng Việt, 中文, 日本語, 한국어) and opens in the language of the browser. Arabic, Persian, Urdu and Hebrew are shown right-to-left. CVs and vacancies can be written in any of them; about 80 world languages are recognised in CVs.
 - **Your data stays with you.** Everything runs on your computer or your server. CVs are not sent to any outside service, there is no AI cloud behind it, and usage statistics are switched off.
 - **No made-up data.** The app starts empty: everything you see is calculated from your own candidates.
 

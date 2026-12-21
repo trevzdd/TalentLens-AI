@@ -115,9 +115,46 @@ def test_more_regional_vacancies(text, title, years, must, nice, languages, voca
     assert sorted(job.languages) == sorted(languages)
 
 
+@pytest.mark.parametrize("text, title, years, must, nice, languages", [
+    ("عہدہ: اکاؤنٹنٹ\nضروریات:\n- کم از کم 3 سال کا تجربہ\n- Excel, QuickBooks\n- انگریزی (B2)\n"
+     "ترجیح: SAP",
+     "اکاؤنٹنٹ", 3.0, {"Excel", "QuickBooks"}, {"SAP"}, [("English", "B2")]),
+    ("পদের নাম: ডেটা অ্যানালিস্ট\nযোগ্যতা:\n- কমপক্ষে ২ বছরের অভিজ্ঞতা\n- Python, SQL\n- ইংরেজি (B2)\n"
+     "অগ্রাধিকার: Tableau",
+     "ডেটা অ্যানালিস্ট", 2.0, {"Python", "SQL"}, {"Tableau"}, [("English", "B2")]),
+    ("ตำแหน่ง: นักพัฒนา Python\nคุณสมบัติ:\n- ประสบการณ์อย่างน้อย 3 ปี\n- Python, Django, SQL\n"
+     "- ภาษาอังกฤษ (B2)\nหากมีความรู้ Docker จะพิจารณาเป็นพิเศษ",
+     "นักพัฒนา Python", 3.0, {"Python", "Django", "SQL"}, {"Docker"}, [("English", "B2")]),
+    ("Post: Contabil\nCerințe:\n- minim 3 ani de experiență\n- Excel, SAP\n- limba engleză (B2)\n"
+     "Constituie avantaj: Power BI",
+     "Contabil", 3.0, {"Excel", "SAP"}, {"Power BI"}, [("English", "B2")]),
+    ("Θέση: Λογιστής\nΑπαιτήσεις:\n- τουλάχιστον 3 χρόνια εμπειρία\n- Excel, SAP\n- Αγγλικά (B2)\n"
+     "Επιθυμητά: Power BI",
+     "Λογιστής", 3.0, {"Excel", "SAP"}, {"Power BI"}, [("English", "B2")]),
+    ("Pozice: Účetní\nPožadavky:\n- minimálně 3 roky praxe\n- Excel, SAP\n- angličtina (B2)\n"
+     "Výhodou: Power BI",
+     "Účetní", 3.0, {"Excel", "SAP"}, {"Power BI"}, [("English", "B2")]),
+    ("პოზიცია: ბუღალტერი\nმოთხოვნები:\n- მინიმუმ 3 წლიანი გამოცდილება\n- Excel, SAP\n"
+     "- ინგლისური ენა (B2)\nუპირატესობა: Power BI",
+     "ბუღალტერი", 3.0, {"Excel", "SAP"}, {"Power BI"}, [("English", "B2")]),
+    ("Պաշտոն՝ Հաշվապահ\nՊահանջներ՝\n- առնվազն 3 տարվա փորձ\n- Excel, SAP\n- անգլերեն (B2)\n"
+     "Ցանկալի է՝ Power BI",
+     "Հաշվապահ", 3.0, {"Excel", "SAP"}, {"Power BI"}, [("English", "B2")]),
+], ids=["ur", "bn", "th", "ro", "el", "cs", "ka", "hy"])
+def test_vacancies_in_eight_more_languages(text, title, years, must, nice, languages, vocab):
+    job = parse_job(text, vocab)
+    assert job.title == title
+    assert job.min_experience == years
+    assert set(job.must_skills) == must
+    assert set(job.nice_skills) == nice
+    assert sorted(job.languages) == sorted(languages)
+
+
 @pytest.mark.parametrize("text", [
     "тажрыйбасыз", "бе таҷриба", "təcrübəsiz", "tejribesiz", "بدون سابقه",
     "Không cần kinh nghiệm", "Geen ervaring vereist", "ללא ניסיון",
+    "تجربہ ضروری نہیں", "অভিজ্ঞতার প্রয়োজন নেই", "ไม่จำเป็นต้องมีประสบการณ์", "Fără experiență",
+    "Δεν απαιτείται εμπειρία", "Bez praxe", "გამოცდილების გარეშე", "Առանց փորձի",
 ])
 def test_no_experience_in_more_languages(text):
     assert find_min_experience(text) == 0
