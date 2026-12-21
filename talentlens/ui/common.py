@@ -101,6 +101,25 @@ def language_selector() -> None:
 # ----------------------------------------------------------------- look
 
 
+# Right-to-left languages: Streamlit sets "text-align: left" on headings,
+# markdown and captions, so flipping "direction" alone is not enough.
+# Tables, charts and code stay left-to-right so numbers, e-mails and chart
+# labels read normally; a text box takes its direction from what is typed
+# in it, so "+49 170 1234567" is not shown back to front.
+_RTL_AREAS = "[data-testid='stMain'], [data-testid='stSidebarContent'], [role='dialog']"
+_RTL_CSS = f"""
+:is({_RTL_AREAS}) {{ direction: rtl; }}
+:is({_RTL_AREAS}) :is(h1, h2, h3, h4, h5, h6, p, li, label,
+  [data-testid='stHeadingWithActionElements'], [data-testid='stCaptionContainer'],
+  [data-testid='stMarkdownContainer'], [data-testid='stWidgetLabel']) {{ text-align: right; }}
+:is({_RTL_AREAS}) :is(ul, ol) {{ padding-right: 1.5em; padding-left: 0; }}
+:is({_RTL_AREAS}) :is(pre, code, [data-testid='stDataFrame'], [data-testid='stDataFrameResizable'],
+  [data-testid='stTable'], [data-testid='stVegaLiteChart'], .vega-embed) {{ direction: ltr; }}
+:is({_RTL_AREAS}) :is(input, textarea):not(:placeholder-shown) {{
+  direction: ltr; unicode-bidi: plaintext; text-align: right; }}
+"""
+
+
 def apply_style() -> None:
     rtl = lang() in i18n.RTL
     st.markdown(
@@ -113,7 +132,7 @@ def apply_style() -> None:
         div[data-testid="stDataFrame"] { border-radius: 10px; }
         .tl-muted { color: #9aa3b2; font-size: 0.9rem; }
         """
-        + ("[data-testid='stMain'] { direction: rtl; text-align: right; }" if rtl else "")
+        + (_RTL_CSS if rtl else "")
         + "</style>",
         unsafe_allow_html=True,
     )
