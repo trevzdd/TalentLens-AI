@@ -22,7 +22,7 @@ def test_cvs_inside_an_archive_are_read():
     archive = make_zip({
         "March/james_carter.pdf": pdf,
         "April/li_wei.txt": (FIXTURES / "li_wei.txt").read_bytes(),
-        "April/photo.jpg": b"\xff\xd8\xff",
+        "April/list.xlsx": b"PK",
         "__MACOSX/April/._li_wei.txt": b"x",
         "April/~$draft.docx": b"x",
         ".DS_Store": b"x",
@@ -30,7 +30,7 @@ def test_cvs_inside_an_archive_are_read():
     files, problems = unpack_uploads([("cvs.zip", archive), ("anna.docx", b"docx bytes")])
     assert [name for name, _ in files] == ["james_carter.pdf", "li_wei.txt", "anna.docx"]
     assert files[0][1] == pdf
-    assert problems == [("cvs.zip → photo.jpg", "unsupported")]  # system files are skipped quietly
+    assert problems == [("cvs.zip → list.xlsx", "unsupported")]  # system files are skipped quietly
 
 
 def test_same_names_stay_apart():

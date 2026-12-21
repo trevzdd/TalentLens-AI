@@ -10,7 +10,7 @@
       "extensions": ["ms-python.python", "ms-python.vscode-pylance"]
     }
   },
-  "updateContentCommand": "pip3 install --user -r requirements-dev.txt",
+  "updateContentCommand": "sudo apt-get update && sudo apt-get install -y tesseract-ocr tesseract-ocr-rus tesseract-ocr-uzb tesseract-ocr-kaz && pip3 install --user -r requirements-dev.txt",
   // Codespaces forwards the port through its own proxy, which breaks Streamlit's
   // upload protection; these flags are for this development preview only.
   "postAttachCommand": {

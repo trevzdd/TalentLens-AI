@@ -2,6 +2,8 @@
 
 PDF, DOCX, DOC (Word 97-2003), ODT, RTF, HTML and TXT. Only PDF, DOCX and RTF
 need extra packages; the rest is read with Python's standard library.
+Scanned PDFs and photos (JPG, PNG...) are read with Tesseract OCR when it is
+installed (see ocr.py).
 """
 from __future__ import annotations
 
@@ -14,7 +16,10 @@ from io import BytesIO
 from pathlib import Path
 from xml.etree import ElementTree
 
-SUPPORTED_TYPES = ["pdf", "docx", "doc", "odt", "rtf", "txt", "html", "htm"]
+IMAGE_TYPES = ["jpg", "jpeg", "png", "webp", "tif", "tiff", "bmp"]
+SUPPORTED_TYPES = ["pdf", "docx", "doc", "odt", "rtf", "txt", "html", "htm", *IMAGE_TYPES]
+# A PDF with fewer letters than this is taken for a scan.
+SCAN_LETTERS = 80
 
 # pypdf reports every small defect of a PDF as a warning; they mean nothing to HR
 # and would fill the window the app runs in.
@@ -117,9 +122,21 @@ def _unique_names(files: list[tuple[str, bytes]]) -> list[tuple[str, bytes]]:
 
 
 def extract_text(filename: str, content: bytes) -> str:
+    return extract(filename, content)[0]
+
+
+def extract(filename: str, content: bytes) -> tuple[str, bool]:
+    """(text, whether it was read from a scan or a photo by OCR)."""
     ext = Path(filename).suffix.lower().lstrip(".")
+    by_ocr = False
     if ext == "pdf":
         text = _pdf(content)
+        if _letters(text) < SCAN_LETTERS:
+            scanned = _scanned_pdf(content)
+            if _letters(scanned) > _letters(text):
+                text, by_ocr = scanned, True
+    elif ext in IMAGE_TYPES:
+        text, by_ocr = _image(content), True
     elif ext == "docx":
         text = _docx(content)
     elif ext == "rtf":
@@ -138,7 +155,63 @@ def extract_text(filename: str, content: bytes) -> str:
     text = text.replace("\r\n", "\n").replace("\r", "\n").replace("\xa0", " ").replace("\t", " ")
     if not text.strip():
         raise UnreadableFile("no_text")
-    return text
+    return text, by_ocr
+
+
+def _letters(text: str) -> int:
+    return sum(ch.isalpha() for ch in text)
+
+
+def _image(content: bytes) -> str:
+    from PIL import Image, ImageOps, UnidentifiedImageError
+
+    from talentlens import ocr
+
+    if not ocr.available():
+        raise UnreadableFile("needs_ocr")
+    try:
+        image = Image.open(BytesIO(content))
+        image = ImageOps.exif_transpose(image)  # phone photos store "turned" as a mark
+    except (UnidentifiedImageError, OSError, ValueError) as error:
+        raise UnreadableFile("broken", str(error)) from error
+    return ocr.image_to_text(image)
+
+
+def _scanned_pdf(content: bytes) -> str:
+    """Text of a PDF made of page pictures (a scan), page by page."""
+    from pypdf import PdfReader
+
+    from talentlens import ocr
+
+    if not ocr.available():
+        raise UnreadableFile("needs_ocr")
+    pages = []
+    try:
+        reader = PdfReader(BytesIO(content))
+        for page in reader.pages[: ocr.MAX_PAGES]:
+            pages.append(_page_pictures(page))
+    except UnreadableFile:
+        raise
+    except Exception as error:  # pypdf raises many different types
+        raise UnreadableFile("broken", str(error)) from error
+    return "\n".join(ocr.image_to_text(picture) for page in pages for picture in page)
+
+
+def _page_pictures(page) -> list:
+    """The big pictures of a page (a scanner may cut a page into strips), top first."""
+    pictures = []
+    try:
+        for item in page.images:
+            try:
+                pictures.append(item.image)
+            except Exception:  # an image format pypdf cannot decode (e.g. JBIG2)
+                continue
+    except Exception:
+        return []
+    if not pictures:
+        return []
+    largest = max(p.width * p.height for p in pictures)
+    return [p for p in pictures if p.width * p.height >= largest / 4]
 
 
 def _pdf(content: bytes) -> str:

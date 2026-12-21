@@ -54,7 +54,7 @@ python -m venv .venv
 source .venv/bin/activate        # Windows: .venv\Scripts\activate
 pip install -r requirements-dev.txt
 streamlit run app.py
-pytest                           # 114 tests
+pytest                           # about 300 tests
 ```
 </details>
 
@@ -67,6 +67,17 @@ CVs contain personal data. Before adding real candidates, set a password; withou
 - **Streamlit Community Cloud:** app *Settings → Secrets*, add `app_password = "your-password"`.
 
 Restart the app after changing the password.
+
+## Scanned CVs
+
+Scans and photos of CVs (scanned PDF, JPG, PNG) are read by **Tesseract OCR**, a free program installed separately. Without it the app works as usual; only scans are reported as unreadable. *Settings → Scans and photos of CVs* shows whether it is installed.
+
+- **Windows:** download the installer from [github.com/UB-Mannheim/tesseract/wiki](https://github.com/UB-Mannheim/tesseract/wiki) and run it. Under *Additional language data* tick the languages of your CVs (for example Russian, Uzbek, Kazakh), keep the suggested folder, then restart the app.
+- **macOS:** with [Homebrew](https://brew.sh): `brew install tesseract tesseract-lang`.
+- **Linux:** `sudo apt install tesseract-ocr tesseract-ocr-rus` (and `tesseract-ocr-<code>` for other languages).
+- **Docker and Streamlit Community Cloud:** already included (`Dockerfile`, `packages.txt`).
+
+The app finds the writing system of a page and how it is turned (a photo taken sideways is fine) by itself. Letters on a scan can be misread, so such CVs are marked *read from a scan or photo: check the details*.
 
 ## Run it for a team (server)
 
@@ -103,7 +114,7 @@ On *Candidates → Import from a spreadsheet*, upload CSV or Excel. A `Name` col
 ## Limitations
 
 - CVs are read by rules, not by a language model. The name, job title and years of experience can be wrong, and only skills from the dictionary (built-in plus yours) are found. The built-in dictionary has about 190 skills: office, IT, finance, sales and marketing, HR, law, healthcare, teaching, hotels and restaurants, shops, building, factories and warehouses. Add your own in Settings. That is why everything read from a file can be checked and corrected before it is saved.
-- Scanned PDFs (pictures without text) cannot be read: save them as PDF with text, or as DOCX.
+- Scans and photos are read only when Tesseract OCR is installed (see *Scanned CVs*). Handwriting is not read.
 - Password-protected files cannot be read: save a copy without the password.
 - One CV per file.
 - The score compares listed skills, not how well someone used them. It helps to sort a large base; the decision is made by a person.
@@ -114,6 +125,7 @@ On *Candidates → Import from a spreadsheet*, upload CSV or Excel. A `Name` col
 app.py                     entry point: pages and navigation
 talentlens/
   text_extract.py          text from PDF, DOCX, DOC, ODT, RTF, HTML, TXT; unpacks ZIP archives
+  ocr.py                   scans and photos, with Tesseract OCR if it is installed
   vocab.py                 skills, languages and levels in many languages
   cv_parser.py             CV text -> candidate fields
   job_parser.py            vacancy text -> requirements
@@ -125,4 +137,5 @@ talentlens/
 tests/                     automatic tests; tests/fixtures/cvs has example CVs of fictional people
 start_windows.bat, start_mac_linux.command   one-click start
 Dockerfile, docker-compose.yml               server
+packages.txt                                 system packages for Streamlit Community Cloud (OCR)
 ```

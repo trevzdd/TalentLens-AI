@@ -11,6 +11,38 @@ ENV PYTHONDONTWRITEBYTECODE=1 \
     TALENTLENS_DATA_DIR=/data
 
 WORKDIR /app
+
+# Tesseract OCR reads scanned CVs and photos, in the languages of the interface.
+RUN apt-get update \
+    && apt-get install -y --no-install-recommends \
+       tesseract-ocr \
+       tesseract-ocr-rus \
+       tesseract-ocr-ukr \
+       tesseract-ocr-kaz \
+       tesseract-ocr-uzb \
+       tesseract-ocr-uzb-cyrl \
+       tesseract-ocr-kir \
+       tesseract-ocr-tgk \
+       tesseract-ocr-aze \
+       tesseract-ocr-tur \
+       tesseract-ocr-deu \
+       tesseract-ocr-fra \
+       tesseract-ocr-spa \
+       tesseract-ocr-por \
+       tesseract-ocr-ita \
+       tesseract-ocr-pol \
+       tesseract-ocr-nld \
+       tesseract-ocr-vie \
+       tesseract-ocr-ind \
+       tesseract-ocr-ara \
+       tesseract-ocr-fas \
+       tesseract-ocr-heb \
+       tesseract-ocr-hin \
+       tesseract-ocr-chi-sim \
+       tesseract-ocr-jpn \
+       tesseract-ocr-kor \
+    && rm -rf /var/lib/apt/lists/*
+
 COPY requirements.txt .
 RUN pip install -r requirements.txt
 

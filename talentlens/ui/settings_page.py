@@ -9,7 +9,7 @@ import streamlit as st
 from talentlens import __version__
 from talentlens.storage import InvalidBackup
 from talentlens.ui.common import (
-    csv_bytes, flash, password, show_flash, status_label, store, t, table_key, vocab,
+    csv_bytes, flash, lang, password, show_flash, status_label, store, t, table_key, vocab,
 )
 from talentlens.vocab import SKILLS
 
@@ -105,6 +105,16 @@ def access_section() -> None:
     st.markdown(t("settings.password_how"))
 
 
+def ocr_section() -> None:
+    from talentlens import ocr
+
+    st.subheader("📷 " + t("settings.ocr"))
+    if ocr.available():
+        st.success(t("settings.ocr_on", langs=", ".join(ocr.language_names(lang()))))
+    else:
+        st.info(t("settings.ocr_off"))
+
+
 def about_section() -> None:
     st.subheader("ℹ️ " + t("settings.about"))
     st.markdown(t("settings.about_text", version=__version__))
@@ -120,5 +130,7 @@ def render() -> None:
     backup_section()
     st.divider()
     access_section()
+    st.divider()
+    ocr_section()
     st.divider()
     about_section()

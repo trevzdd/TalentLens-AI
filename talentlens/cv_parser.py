@@ -14,7 +14,7 @@ from dataclasses import dataclass, field
 from datetime import date
 from pathlib import Path
 
-from talentlens.text_extract import extract_text
+from talentlens.text_extract import extract
 from talentlens.vocab import Vocabulary, format_languages, normalise
 
 # Section headings in the main languages. A heading is a line on its own.
@@ -600,5 +600,8 @@ def parse_cv(text: str, filename: str, vocab: Vocabulary, today: date | None = N
 
 def parse_cv_file(filename: str, content: bytes, vocab: Vocabulary, today: date | None = None) -> tuple[ParsedCV, str]:
     """Read a CV file. Returns (parsed fields, full text). Raises UnreadableFile."""
-    text = extract_text(filename, content)
-    return parse_cv(text, filename, vocab, today), text
+    text, by_ocr = extract(filename, content)
+    cv = parse_cv(text, filename, vocab, today)
+    if by_ocr:
+        cv.notes.insert(0, "read_by_ocr")  # letters may be misread: HR should look at the details
+    return cv, text
