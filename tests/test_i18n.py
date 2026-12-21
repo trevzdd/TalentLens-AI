@@ -74,3 +74,15 @@ def test_languages_shown_in_any_interface_language_read_back(lang, vocab):
     native = i18n.catalogs()[lang]["level.native"]
     shown = f"{display_language('English', lang)} (B2), {display_language('Spanish', lang)} ({native})"
     assert format_languages(vocab.parse_languages(shown)) == "English (B2), Spanish (Native)", shown
+
+
+@pytest.mark.parametrize("lang", sorted(i18n.catalogs()))
+def test_shortlist_download_headers_differ(lang):
+    """The Excel/CSV shortlist is built from these headers; two equal ones would lose a column."""
+    c = i18n.catalogs()[lang]
+    headers = ["#"] + [c[k] for k in [
+        "field.name", "field.id", "result.score", "result.has_all_must", "result.matched_skills",
+        "result.missing_skills", "result.matched_nice", "result.matched_languages", "result.languages_to_check",
+        "result.missing_languages", "field.experience", "field.status", "field.email", "field.phone",
+    ]] + [c["result.points_column"].format(part=c[f"result.{p}_points"]) for p in ["must", "nice", "language", "experience"]]
+    assert len(set(headers)) == len(headers), [h for h in headers if headers.count(h) > 1]

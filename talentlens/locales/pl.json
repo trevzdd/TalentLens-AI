@@ -156,6 +156,12 @@
  "search.move": "Przenieś ({n})",
  "search.moved": "Przeniesiono do „{status}”: {n} (oferta: {vacancy}).",
  "search.export": "Pobierz krótką listę (CSV)",
+ "search.export_excel": "Pobierz krótką listę (Excel)",
+ "search.sheet_shortlist": "Krótka lista",
+ "search.exported": "Data pobrania",
+ "search.blind": "Anonimowa preselekcja",
+ "search.blind_help": "Ukrywa imiona i nazwiska, dane kontaktowe i pliki CV, aby oceniać kandydatów tylko po umiejętnościach, językach i doświadczeniu.",
+ "search.blind_name": "Kandydat {id}",
  "search.explain": "Skąd ta ocena?",
  "search.how_title": "Jak liczona jest ocena",
  "search.how": "- **Wymagane umiejętności**: do 60 punktów, po równo na każdą.\n- **Mile widziane umiejętności**: do 10 punktów.\n- **Języki**: do 20 punktów. Wymagany lub wyższy poziom daje pełne punkty. Jeśli CV nie podaje poziomu, połowę (sprawdź na rozmowie). Niższy poziom nie daje nic.\n- **Doświadczenie**: 10 punktów, jeśli kandydat ma co najmniej wymaganą liczbę lat.\n\nLiczy się tylko to, czego wymaga oferta, a suma jest przeliczana na 100. Umiejętności są rozpoznawane po synonimach w wielu językach (MS Excel = Excel). Wiek, płeć, zdjęcie i narodowość nigdy nie są odczytywane ani używane.",
@@ -165,6 +171,7 @@
  "result.nice_points": "Mile widziane",
  "result.language_points": "Języki",
  "result.experience_points": "Doświadczenie",
+ "result.points_column": "{part} (pkt)",
  "result.matched_skills": "Posiadane wymagane",
  "result.missing_skills": "Brakujące wymagane",
  "result.matched_nice": "Posiadane mile widziane",
@@ -228,5 +235,7 @@
  "settings.about": "O programie",
  "settings.about_text": "TalentLens {version}. Czyta CV w dowolnym języku, zamienia opis stanowiska w wymagania i ocenia według nich kandydatów z Twojej bazy. Wszystkie dane zostają na Twoim komputerze lub serwerze, w jednym pliku, i nie są wysyłane do zewnętrznych usług.\n\nCV są odczytywane według reguł, a nie przez AI: sprawdź, co zostało znalezione, zanim na tym polegasz.",
  "common.choose": "Wybierz…",
+ "common.yes": "Tak",
+ "common.no": "Nie",
  "level.native": "ojczysty"
 }

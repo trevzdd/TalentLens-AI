@@ -156,6 +156,12 @@
  "search.move": "変更（{n}）",
  "search.moved": "「{status}」に変更：{n}（求人：{vacancy}）。",
  "search.export": "ショートリストをダウンロード（CSV）",
+ "search.export_excel": "ショートリストをダウンロード（Excel）",
+ "search.sheet_shortlist": "ショートリスト",
+ "search.exported": "ダウンロード日",
+ "search.blind": "匿名スクリーニング",
+ "search.blind_help": "氏名・連絡先・履歴書ファイルを隠し、スキル・言語・経験だけで候補者を評価します。",
+ "search.blind_name": "候補者 {id}",
  "search.explain": "このスコアの理由",
  "search.how_title": "スコアの計算方法",
  "search.how": "- **必須スキル**：最大 60 点。各スキルに均等に配分。\n- **歓迎スキル**：最大 10 点。\n- **言語**：最大 20 点。求めるレベル以上なら満点。履歴書にレベルがなければ半分（面接で確認してください）。それより低いレベルは 0 点。\n- **経験**：求める年数以上なら 10 点。\n\n求人が求める項目だけを数え、合計を 100 点に換算します。スキルは多くの言語の同義語で認識されます（MS Excel = Excel）。年齢、性別、写真、国籍は一切読み取らず、使用しません。",
@@ -165,6 +171,7 @@
  "result.nice_points": "歓迎スキル",
  "result.language_points": "言語",
  "result.experience_points": "経験",
+ "result.points_column": "{part}（点）",
  "result.matched_skills": "持っている必須スキル",
  "result.missing_skills": "不足している必須スキル",
  "result.matched_nice": "持っている歓迎スキル",
@@ -228,5 +235,7 @@
  "settings.about": "このアプリについて",
  "settings.about_text": "TalentLens {version}。どの言語の履歴書も読み取り、求人票を要件に変換して、データベースの候補者をその要件で評価します。すべてのデータはあなたのパソコンまたはサーバー上の 1 つのファイルに保存され、外部サービスには送信されません。\n\n履歴書は AI ではなくルールで読み取っています。結果に頼る前に必ず確認してください。",
  "common.choose": "選択してください…",
+ "common.yes": "はい",
+ "common.no": "いいえ",
  "level.native": "母語"
 }

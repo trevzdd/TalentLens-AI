@@ -11,6 +11,7 @@ import pandas as pd
 import streamlit as st
 
 from talentlens import i18n
+from talentlens.export import csv_bytes, xlsx_bytes  # noqa: F401  (re-exported for the pages)
 from talentlens.storage import STATUSES, Store
 from talentlens.vocab import LEVELS, Vocabulary, display_language, get_vocabulary
 
@@ -224,11 +225,6 @@ def notes_text(codes: str | list) -> str:
 def vacancy_label(vacancies: pd.DataFrame, vacancy_id: str) -> str:
     row = vacancies[vacancies["id"] == vacancy_id]
     return f"{vacancy_id} · {row.iloc[0]['title']}" if len(row) else (vacancy_id or "—")
-
-
-def csv_bytes(df: pd.DataFrame) -> bytes:
-    """CSV that Excel opens correctly in any language (UTF-8 with BOM)."""
-    return df.to_csv(index=False).encode("utf-8-sig")
 
 
 def table_key(prefix: str, df: pd.DataFrame) -> str:

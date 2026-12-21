@@ -156,6 +156,12 @@
  "search.move": "Oʻtkazish ({n})",
  "search.moved": "«{status}» holatiga oʻtkazildi: {n} (vakansiya: {vacancy}).",
  "search.export": "Qisqa roʻyxatni yuklab olish (CSV)",
+ "search.export_excel": "Qisqa roʻyxatni yuklab olish (Excel)",
+ "search.sheet_shortlist": "Qisqa roʻyxat",
+ "search.exported": "Yuklab olingan sana",
+ "search.blind": "Anonim saralash",
+ "search.blind_help": "Nomzodlarni faqat koʻnikmalari, tillari va tajribasi boʻyicha baholash uchun ismlar, aloqa maʼlumotlari va rezyume fayllarini yashirish.",
+ "search.blind_name": "Nomzod {id}",
  "search.explain": "Nega bunday ball?",
  "search.how_title": "Ball qanday hisoblanadi",
  "search.how": "- **Majburiy koʻnikmalar**: 60 ballgacha, har bir koʻnikmaga teng boʻlinadi.\n- **Istalgan koʻnikmalar**: 10 ballgacha.\n- **Tillar**: 20 ballgacha. Talab qilingan yoki undan yuqori daraja toʻliq ball beradi. Rezyumeda daraja koʻrsatilmagan boʻlsa, yarmi (suhbatda tekshiring). Pastroq daraja hech narsa bermaydi.\n- **Tajriba**: nomzodning yillari talab qilinganidan kam boʻlmasa, 10 ball.\n\nFaqat vakansiya talab qilgani hisobga olinadi, jami 100 ballga keltiriladi. Koʻnikmalar koʻp tillardagi sinonimlari boʻyicha taniladi (MS Excel = Excel). Yosh, jins, surat va millat hech qachon oʻqilmaydi va hisobga olinmaydi.",
@@ -165,6 +171,7 @@
  "result.nice_points": "Istalganlar",
  "result.language_points": "Tillar",
  "result.experience_points": "Tajriba",
+ "result.points_column": "{part} (ball)",
  "result.matched_skills": "Bor majburiy koʻnikmalar",
  "result.missing_skills": "Yetishmayotgan koʻnikmalar",
  "result.matched_nice": "Bor istalganlar",
@@ -228,5 +235,7 @@
  "settings.about": "Dastur haqida",
  "settings.about_text": "TalentLens {version}. Rezyumelarni istalgan tilda oʻqiydi, vakansiya tavsifini talablarga aylantiradi va bazangizdagi nomzodlarni shular boʻyicha baholaydi. Barcha maʼlumotlar sizning kompyuteringiz yoki serveringizda, bitta faylda saqlanadi va hech qayerga yuborilmaydi.\n\nRezyumelar sunʼiy intellekt bilan emas, qoidalar boʻyicha oʻqiladi: topilganga tayanishdan oldin tekshiring.",
  "common.choose": "Tanlang…",
+ "common.yes": "Ha",
+ "common.no": "Yoʻq",
  "level.native": "ona tili"
 }

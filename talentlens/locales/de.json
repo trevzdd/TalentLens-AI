@@ -156,6 +156,12 @@
  "search.move": "Verschieben ({n})",
  "search.moved": "Auf „{status}“ gesetzt: {n} (Stelle: {vacancy}).",
  "search.export": "Auswahlliste herunterladen (CSV)",
+ "search.export_excel": "Auswahlliste herunterladen (Excel)",
+ "search.sheet_shortlist": "Auswahlliste",
+ "search.exported": "Heruntergeladen am",
+ "search.blind": "Anonymisierte Vorauswahl",
+ "search.blind_help": "Namen, Kontaktdaten und Lebenslauf-Dateien ausblenden, damit Kandidaten nur nach Fähigkeiten, Sprachen und Erfahrung bewertet werden.",
+ "search.blind_name": "Kandidat {id}",
  "search.explain": "Warum diese Punktzahl?",
  "search.how_title": "So wird die Punktzahl berechnet",
  "search.how": "- **Pflichtkenntnisse**: bis zu 60 Punkte, gleichmäßig verteilt.\n- **Wünschenswerte Kenntnisse**: bis zu 10 Punkte.\n- **Sprachen**: bis zu 20 Punkte. Das verlangte oder ein höheres Niveau gibt volle Punkte. Nennt der Lebenslauf kein Niveau, die Hälfte (im Gespräch prüfen). Ein niedrigeres Niveau gibt nichts.\n- **Erfahrung**: 10 Punkte, wenn der Kandidat mindestens die verlangten Jahre hat.\n\nEs zählt nur, was die Stelle verlangt, und die Summe wird auf 100 umgerechnet. Kenntnisse werden an ihren Synonymen in vielen Sprachen erkannt (MS Excel = Excel). Alter, Geschlecht, Foto und Staatsangehörigkeit werden nie gelesen oder verwendet.",
@@ -165,6 +171,7 @@
  "result.nice_points": "Wünschenswert",
  "result.language_points": "Sprachen",
  "result.experience_points": "Erfahrung",
+ "result.points_column": "{part} (Punkte)",
  "result.matched_skills": "Vorhandene Pflichtkenntnisse",
  "result.missing_skills": "Fehlende Pflichtkenntnisse",
  "result.matched_nice": "Vorhandene Wunschkenntnisse",
@@ -228,5 +235,7 @@
  "settings.about": "Über",
  "settings.about_text": "TalentLens {version}. Liest Lebensläufe in jeder Sprache, macht aus einer Stellenbeschreibung Anforderungen und bewertet danach die Kandidaten Ihrer Datenbank. Alle Daten bleiben auf Ihrem eigenen Computer oder Server, in einer Datei, und werden an keine externen Dienste gesendet.\n\nLebensläufe werden nach Regeln gelesen, nicht von einer KI: Prüfen Sie das Gefundene, bevor Sie sich darauf verlassen.",
  "common.choose": "Auswählen…",
+ "common.yes": "Ja",
+ "common.no": "Nein",
  "level.native": "Muttersprache"
 }

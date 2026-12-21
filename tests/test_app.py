@@ -77,3 +77,22 @@ def test_password(data_dir, monkeypatch):
     at.text_input[0].input("secret")
     at.button[0].click().run()
     assert not at.exception and not at.error
+
+
+def test_blind_screening_hides_names_and_contacts(data_dir):
+    s = Store(data_dir / "talentlens.sqlite")
+    s.add_candidates([{"name": "Анна Петрова", "skills": "Python, SQL", "languages": "English (B2)",
+                       "experience": 4, "email": "anna@example.com", "status": "Applied"}])
+    s.save_vacancy({"title": "Data Analyst", "must_skills": "Python, SQL", "min_experience": 2})
+    at = run("search", "en")
+    explain = next(sb for sb in at.selectbox if sb.label == "Why this score?")
+    assert explain.options == ["Анна Петрова — 100"]
+    assert any("anna@example.com" in m.value for m in at.markdown)
+    assert [b.label for b in at.get("download_button")][:2] == [
+        "⬇ Download shortlist (Excel)", "⬇ Download shortlist (CSV)"]
+
+    at.toggle[0].set_value(True).run()
+    assert not at.exception
+    explain = next(sb for sb in at.selectbox if sb.label == "Why this score?")
+    assert explain.options == ["Candidate C0001 — 100"]
+    assert not any("anna@example.com" in m.value or "Анна" in m.value for m in at.markdown)

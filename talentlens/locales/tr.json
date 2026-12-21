@@ -156,6 +156,12 @@
  "search.move": "Geçir ({n})",
  "search.moved": "«{status}» durumuna geçirildi: {n} (ilan: {vacancy}).",
  "search.export": "Kısa listeyi indir (CSV)",
+ "search.export_excel": "Kısa listeyi indir (Excel)",
+ "search.sheet_shortlist": "Kısa liste",
+ "search.exported": "İndirme tarihi",
+ "search.blind": "Anonim ön eleme",
+ "search.blind_help": "Adayları yalnızca becerilerine, dillerine ve deneyimlerine göre değerlendirmek için adları, iletişim bilgilerini ve özgeçmiş dosyalarını gizler.",
+ "search.blind_name": "Aday {id}",
  "search.explain": "Neden bu puan?",
  "search.how_title": "Puan nasıl hesaplanır",
  "search.how": "- **Zorunlu beceriler**: en fazla 60 puan, eşit olarak paylaştırılır.\n- **Tercih edilen beceriler**: en fazla 10 puan.\n- **Diller**: en fazla 20 puan. İstenen veya daha yüksek seviye tam puan verir. Özgeçmişte seviye yoksa yarısı (mülakatta kontrol edin). Daha düşük seviye puan vermez.\n- **Deneyim**: aday en az istenen yıla sahipse 10 puan.\n\nYalnızca ilanın istedikleri sayılır ve toplam 100 üzerinden hesaplanır. Beceriler birçok dildeki eş anlamlılarıyla tanınır (MS Excel = Excel). Yaş, cinsiyet, fotoğraf ve uyruk asla okunmaz ve kullanılmaz.",
@@ -165,6 +171,7 @@
  "result.nice_points": "Tercih edilen",
  "result.language_points": "Diller",
  "result.experience_points": "Deneyim",
+ "result.points_column": "{part} (puan)",
  "result.matched_skills": "Sahip olunan zorunlular",
  "result.missing_skills": "Eksik zorunlular",
  "result.matched_nice": "Sahip olunan tercih edilenler",
@@ -228,5 +235,7 @@
  "settings.about": "Hakkında",
  "settings.about_text": "TalentLens {version}. Özgeçmişleri herhangi bir dilde okur, bir iş tanımını gereksinimlere dönüştürür ve veritabanınızdaki adayları bunlara göre puanlar. Tüm veriler kendi bilgisayarınızda veya sunucunuzda, tek bir dosyada kalır ve dış hizmetlere gönderilmez.\n\nÖzgeçmişler yapay zekâyla değil, kurallarla okunur: bulunanlara güvenmeden önce kontrol edin.",
  "common.choose": "Seçin…",
+ "common.yes": "Evet",
+ "common.no": "Hayır",
  "level.native": "ana dil"
 }

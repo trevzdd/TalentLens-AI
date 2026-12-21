@@ -156,6 +156,12 @@
  "search.move": "更改（{n}）",
  "search.moved": "已改为“{status}”：{n}（职位：{vacancy}）。",
  "search.export": "下载候选名单（CSV）",
+ "search.export_excel": "下载候选名单（Excel）",
+ "search.sheet_shortlist": "候选名单",
+ "search.exported": "下载日期",
+ "search.blind": "匿名筛选",
+ "search.blind_help": "隐藏姓名、联系方式和简历文件，只按技能、语言和经验评估候选人。",
+ "search.blind_name": "候选人 {id}",
  "search.explain": "为什么是这个分数？",
  "search.how_title": "分数如何计算",
  "search.how": "- **必备技能**：最多 60 分，平均分配给每项技能。\n- **加分技能**：最多 10 分。\n- **语言**：最多 20 分。达到或高于要求水平得满分。简历未写水平得一半（请在面试中确认）。低于要求水平不得分。\n- **工作年限**：达到要求年限得 10 分。\n\n只计算职位要求的部分，总分换算为 100 分。技能按多种语言的同义词识别（MS Excel = Excel）。从不读取或使用年龄、性别、照片和国籍。",
@@ -165,6 +171,7 @@
  "result.nice_points": "加分技能",
  "result.language_points": "语言",
  "result.experience_points": "工作年限",
+ "result.points_column": "{part}（分）",
  "result.matched_skills": "具备的必备技能",
  "result.missing_skills": "缺少的必备技能",
  "result.matched_nice": "具备的加分技能",
@@ -228,5 +235,7 @@
  "settings.about": "关于",
  "settings.about_text": "TalentLens {version}。读取任何语言的简历，把职位描述转成要求，并据此为您人才库中的候选人打分。所有数据都保存在您自己的电脑或服务器上的一个文件中，不会发送给任何外部服务。\n\n简历是按规则读取的，而不是由人工智能读取：在依赖识别结果之前请先检查。",
  "common.choose": "请选择…",
+ "common.yes": "是",
+ "common.no": "否",
  "level.native": "母语"
 }

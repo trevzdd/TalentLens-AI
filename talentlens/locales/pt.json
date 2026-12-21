@@ -156,6 +156,12 @@
  "search.move": "Mover ({n})",
  "search.moved": "Movidos para «{status}»: {n} (vaga: {vacancy}).",
  "search.export": "Baixar lista curta (CSV)",
+ "search.export_excel": "Baixar lista curta (Excel)",
+ "search.sheet_shortlist": "Lista curta",
+ "search.exported": "Baixado em",
+ "search.blind": "Triagem anônima",
+ "search.blind_help": "Oculta nomes, contatos e arquivos de currículo para avaliar os candidatos apenas por habilidades, idiomas e experiência.",
+ "search.blind_name": "Candidato {id}",
  "search.explain": "Por que esta pontuação?",
  "search.how_title": "Como a pontuação é calculada",
  "search.how": "- **Competências obrigatórias**: até 60 pontos, divididos igualmente.\n- **Competências desejáveis**: até 10 pontos.\n- **Idiomas**: até 20 pontos. O nível pedido ou superior dá todos os pontos. Se o currículo não indica o nível, metade (verifique na entrevista). Um nível inferior não dá nada.\n- **Experiência**: 10 pontos se o candidato tem pelo menos os anos pedidos.\n\nSó conta o que a vaga pede, e o total é convertido para 100. As competências são reconhecidas pelos sinônimos em muitos idiomas (MS Excel = Excel). Idade, sexo, foto e nacionalidade nunca são lidos nem usados.",
@@ -165,6 +171,7 @@
  "result.nice_points": "Desejáveis",
  "result.language_points": "Idiomas",
  "result.experience_points": "Experiência",
+ "result.points_column": "{part} (pontos)",
  "result.matched_skills": "Obrigatórias presentes",
  "result.missing_skills": "Obrigatórias em falta",
  "result.matched_nice": "Desejáveis presentes",
@@ -228,5 +235,7 @@
  "settings.about": "Sobre",
  "settings.about_text": "TalentLens {version}. Lê currículos em qualquer idioma, transforma uma descrição de vaga em requisitos e pontua com base neles os candidatos da sua base. Todos os dados ficam no seu próprio computador ou servidor, num só arquivo, e não são enviados a serviços externos.\n\nOs currículos são lidos por regras, não por IA: confira o que foi encontrado antes de confiar nisso.",
  "common.choose": "Escolha…",
+ "common.yes": "Sim",
+ "common.no": "Não",
  "level.native": "nativo"
 }

@@ -156,6 +156,12 @@
  "search.move": "Pasar ({n})",
  "search.moved": "Pasados a «{status}»: {n} (vacante: {vacancy}).",
  "search.export": "Descargar lista corta (CSV)",
+ "search.export_excel": "Descargar lista corta (Excel)",
+ "search.sheet_shortlist": "Lista corta",
+ "search.exported": "Descargado el",
+ "search.blind": "Preselección anónima",
+ "search.blind_help": "Oculta nombres, datos de contacto y archivos de CV para valorar a los candidatos solo por sus habilidades, idiomas y experiencia.",
+ "search.blind_name": "Candidato {id}",
  "search.explain": "¿Por qué esta puntuación?",
  "search.how_title": "Cómo se calcula la puntuación",
  "search.how": "- **Habilidades obligatorias**: hasta 60 puntos, repartidos por igual.\n- **Habilidades deseables**: hasta 10 puntos.\n- **Idiomas**: hasta 20 puntos. El nivel pedido o superior da todos los puntos. Si el CV no indica nivel, la mitad (compruébelo en la entrevista). Un nivel inferior no da nada.\n- **Experiencia**: 10 puntos si el candidato tiene al menos los años pedidos.\n\nSolo cuenta lo que pide la vacante, y el total se escala a 100. Las habilidades se reconocen por sus sinónimos en muchos idiomas (MS Excel = Excel). La edad, el sexo, la foto y la nacionalidad nunca se leen ni se usan.",
@@ -165,6 +171,7 @@
  "result.nice_points": "Deseables",
  "result.language_points": "Idiomas",
  "result.experience_points": "Experiencia",
+ "result.points_column": "{part} (puntos)",
  "result.matched_skills": "Obligatorias que tiene",
  "result.missing_skills": "Obligatorias que faltan",
  "result.matched_nice": "Deseables que tiene",
@@ -228,5 +235,7 @@
  "settings.about": "Acerca de",
  "settings.about_text": "TalentLens {version}. Lee CV en cualquier idioma, convierte una descripción de puesto en requisitos y puntúa según ellos a los candidatos de su base. Todos los datos se quedan en su propio ordenador o servidor, en un solo archivo, y no se envían a servicios externos.\n\nLos CV se leen con reglas, no con IA: revise lo encontrado antes de confiar en ello.",
  "common.choose": "Elija…",
+ "common.yes": "Sí",
+ "common.no": "No",
  "level.native": "nativo"
 }

@@ -156,6 +156,12 @@
  "search.move": "Passer ({n})",
  "search.moved": "Passés à « {status} » : {n} (poste : {vacancy}).",
  "search.export": "Télécharger la liste restreinte (CSV)",
+ "search.export_excel": "Télécharger la liste restreinte (Excel)",
+ "search.sheet_shortlist": "Liste restreinte",
+ "search.exported": "Téléchargé le",
+ "search.blind": "Présélection anonyme",
+ "search.blind_help": "Masquer les noms, les coordonnées et les fichiers de CV pour juger les candidats uniquement sur leurs compétences, langues et expérience.",
+ "search.blind_name": "Candidat {id}",
  "search.explain": "Pourquoi ce score ?",
  "search.how_title": "Comment le score est calculé",
  "search.how": "- **Compétences obligatoires** : jusqu'à 60 points, répartis à parts égales.\n- **Compétences souhaitées** : jusqu'à 10 points.\n- **Langues** : jusqu'à 20 points. Le niveau demandé ou plus donne tous les points. Si le CV n'indique pas de niveau, la moitié (vérifiez en entretien). Un niveau inférieur ne donne rien.\n- **Expérience** : 10 points si le candidat a au moins les années demandées.\n\nSeul ce que le poste demande compte, et le total est ramené sur 100. Les compétences sont reconnues par leurs synonymes dans de nombreuses langues (MS Excel = Excel). L'âge, le sexe, la photo et la nationalité ne sont jamais lus ni utilisés.",
@@ -165,6 +171,7 @@
  "result.nice_points": "Souhaitées",
  "result.language_points": "Langues",
  "result.experience_points": "Expérience",
+ "result.points_column": "{part} (points)",
  "result.matched_skills": "Obligatoires présentes",
  "result.missing_skills": "Obligatoires manquantes",
  "result.matched_nice": "Souhaitées présentes",
@@ -228,5 +235,7 @@
  "settings.about": "À propos",
  "settings.about_text": "TalentLens {version}. Lit des CV dans n'importe quelle langue, transforme une offre d'emploi en exigences et classe selon elles les candidats de votre base. Toutes les données restent sur votre ordinateur ou votre serveur, dans un seul fichier, et ne sont envoyées à aucun service extérieur.\n\nLes CV sont lus par des règles, pas par une IA : vérifiez ce qui a été trouvé avant de vous y fier.",
  "common.choose": "Choisissez…",
+ "common.yes": "Oui",
+ "common.no": "Non",
  "level.native": "langue maternelle"
 }

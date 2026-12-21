@@ -156,6 +156,12 @@
  "search.move": "변경 ({n})",
  "search.moved": "‘{status}’(으)로 변경: {n} (공고: {vacancy}).",
  "search.export": "후보 명단 다운로드 (CSV)",
+ "search.export_excel": "후보 명단 다운로드 (Excel)",
+ "search.sheet_shortlist": "후보 명단",
+ "search.exported": "다운로드 날짜",
+ "search.blind": "익명 심사",
+ "search.blind_help": "이름, 연락처, 이력서 파일을 숨겨 기술·언어·경력만으로 후보자를 평가합니다.",
+ "search.blind_name": "후보자 {id}",
  "search.explain": "왜 이 점수인가요?",
  "search.how_title": "점수 계산 방법",
  "search.how": "- **필수 기술**: 최대 60점, 기술마다 똑같이 나눕니다.\n- **우대 기술**: 최대 10점.\n- **언어**: 최대 20점. 요구 수준 이상이면 만점. 이력서에 수준이 없으면 절반(면접에서 확인하세요). 더 낮은 수준은 0점.\n- **경력**: 요구 연수 이상이면 10점.\n\n공고가 요구하는 항목만 계산하며, 합계는 100점 만점으로 환산합니다. 기술은 여러 언어의 동의어로 인식합니다(MS Excel = Excel). 나이, 성별, 사진, 국적은 절대 읽거나 사용하지 않습니다.",
@@ -165,6 +171,7 @@
  "result.nice_points": "우대 기술",
  "result.language_points": "언어",
  "result.experience_points": "경력",
+ "result.points_column": "{part} (점)",
  "result.matched_skills": "보유한 필수 기술",
  "result.missing_skills": "부족한 필수 기술",
  "result.matched_nice": "보유한 우대 기술",
@@ -228,5 +235,7 @@
  "settings.about": "정보",
  "settings.about_text": "TalentLens {version}. 어떤 언어의 이력서든 읽고, 직무 설명을 요건으로 바꾸어 데이터베이스의 지원자를 그 요건으로 평가합니다. 모든 데이터는 내 컴퓨터나 서버의 파일 하나에 보관되며 외부 서비스로 보내지 않습니다.\n\n이력서는 AI가 아니라 규칙으로 읽습니다. 결과를 믿기 전에 꼭 확인하세요.",
  "common.choose": "선택하세요…",
+ "common.yes": "예",
+ "common.no": "아니요",
  "level.native": "모국어"
 }

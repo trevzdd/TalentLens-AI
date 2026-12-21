@@ -156,6 +156,12 @@
  "search.move": "Pindahkan ({n})",
  "search.moved": "Dipindahkan ke «{status}»: {n} (lowongan: {vacancy}).",
  "search.export": "Unduh daftar pendek (CSV)",
+ "search.export_excel": "Unduh daftar pendek (Excel)",
+ "search.sheet_shortlist": "Daftar pendek",
+ "search.exported": "Diunduh pada",
+ "search.blind": "Penyaringan anonim",
+ "search.blind_help": "Sembunyikan nama, kontak, dan berkas CV agar kandidat dinilai hanya dari keterampilan, bahasa, dan pengalaman.",
+ "search.blind_name": "Kandidat {id}",
  "search.explain": "Mengapa skor ini?",
  "search.how_title": "Cara skor dihitung",
  "search.how": "- **Keahlian wajib**: hingga 60 poin, dibagi rata.\n- **Keahlian tambahan**: hingga 10 poin.\n- **Bahasa**: hingga 20 poin. Tingkat yang diminta atau lebih tinggi memberi poin penuh. Jika CV tidak menyebut tingkat, separuhnya (periksa saat wawancara). Tingkat lebih rendah tidak memberi poin.\n- **Pengalaman**: 10 poin jika kandidat punya setidaknya jumlah tahun yang diminta.\n\nHanya yang diminta lowongan yang dihitung, dan totalnya diskalakan ke 100. Keahlian dikenali dari sinonimnya dalam banyak bahasa (MS Excel = Excel). Usia, jenis kelamin, foto, dan kewarganegaraan tidak pernah dibaca atau digunakan.",
@@ -165,6 +171,7 @@
  "result.nice_points": "Tambahan",
  "result.language_points": "Bahasa",
  "result.experience_points": "Pengalaman",
+ "result.points_column": "{part} (poin)",
  "result.matched_skills": "Keahlian wajib yang dimiliki",
  "result.missing_skills": "Keahlian wajib yang kurang",
  "result.matched_nice": "Keahlian tambahan yang dimiliki",
@@ -228,5 +235,7 @@
  "settings.about": "Tentang",
  "settings.about_text": "TalentLens {version}. Membaca CV dalam bahasa apa pun, mengubah deskripsi pekerjaan menjadi persyaratan, dan menilai kandidat di basis data Anda berdasarkan itu. Semua data tetap di komputer atau server Anda sendiri, dalam satu file, dan tidak dikirim ke layanan luar.\n\nCV dibaca dengan aturan, bukan dengan AI: periksa hasilnya sebelum mengandalkannya.",
  "common.choose": "Pilih…",
+ "common.yes": "Ya",
+ "common.no": "Tidak",
  "level.native": "bahasa ibu"
 }

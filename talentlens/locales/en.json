@@ -156,6 +156,12 @@
  "search.move": "Move ({n})",
  "search.moved": "Moved to {status}: {n} (vacancy: {vacancy}).",
  "search.export": "Download shortlist (CSV)",
+ "search.export_excel": "Download shortlist (Excel)",
+ "search.sheet_shortlist": "Shortlist",
+ "search.exported": "Downloaded",
+ "search.blind": "Blind screening",
+ "search.blind_help": "Hide names, contacts and CV files, so candidates are judged only by skills, languages and experience.",
+ "search.blind_name": "Candidate {id}",
  "search.explain": "Why this score?",
  "search.how_title": "How the score works",
  "search.how": "- **Required skills**: up to 60 points, shared equally between them.\n- **Nice-to-have skills**: up to 10 points.\n- **Languages**: up to 20 points. The required level or higher gives full points. If the CV gives no level, half (check it at the interview). A lower level gives nothing.\n- **Experience**: 10 points if the candidate has at least the required years.\n\nOnly what the vacancy asks for counts, and the total is scaled to 100. Skills are recognised by their synonyms in many languages (MS Excel = Excel). Age, gender, photo and nationality are never read or used.",
@@ -165,6 +171,7 @@
  "result.nice_points": "Nice-to-have",
  "result.language_points": "Languages",
  "result.experience_points": "Experience",
+ "result.points_column": "{part} (points)",
  "result.matched_skills": "Required skills found",
  "result.missing_skills": "Required skills missing",
  "result.matched_nice": "Nice-to-have found",
@@ -228,5 +235,7 @@
  "settings.about": "About",
  "settings.about_text": "TalentLens {version}. Reads CVs in any language, turns a job description into requirements and ranks the candidates of your base against them. All data stays on your own computer or server, in one file, and is not sent to outside services.\n\nCVs are read by rules, not by AI: check what was found before relying on it.",
  "common.choose": "Choose…",
+ "common.yes": "Yes",
+ "common.no": "No",
  "level.native": "native"
 }

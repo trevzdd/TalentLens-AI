@@ -1,14 +1,17 @@
 """Find candidates page: rank the base against a vacancy and build a shortlist."""
 from __future__ import annotations
 
+from datetime import date
+
 import pandas as pd
 import streamlit as st
 
+from talentlens import i18n
 from talentlens.matching import Requirements, rank_candidates
 from talentlens.storage import STATUSES
 from talentlens.ui.common import (
-    PAGES, csv_bytes, flash, languages_text, show_flash, status_label, store, t, table_key,
-    vacancy_label, vocab,
+    PAGES, csv_bytes, flash, lang, languages_text, show_flash, status_label, store, t, table_key,
+    vacancy_label, vocab, xlsx_bytes,
 )
 from talentlens.vocab import get_vocabulary
 
@@ -29,7 +32,53 @@ def requirements_summary(vacancy: dict) -> None:
     st.markdown("\n".join(f"- **{label}:** {value}" for label, value in rows))
 
 
-def explain(row: pd.Series) -> None:
+def display_name(row: pd.Series, blind: bool) -> str:
+    return t("search.blind_name", id=row["id"]) if blind else row["name"]
+
+
+def export_table(shown: pd.DataFrame, blind: bool) -> pd.DataFrame:
+    """The shortlist as it is downloaded: rank, score and where the points came from."""
+    yes, no = t("common.yes"), t("common.no")
+    columns = [
+        ("#", range(1, len(shown) + 1)),
+        (t("field.name"), [display_name(row, blind) for _, row in shown.iterrows()]),
+        (t("field.id"), shown["id"]),
+        (t("result.score"), shown["score"].round(1)),
+        (t("result.has_all_must"), shown["has_all_must"].map(lambda v: yes if v else no)),
+        *[
+            (t("result.points_column", part=t(f"result.{part}_points")), shown[f"{part}_points"].round(1))
+            for part in ["must", "nice", "language", "experience"]
+        ],
+        (t("result.matched_skills"), shown["matched_skills"]),
+        (t("result.missing_skills"), shown["missing_skills"]),
+        (t("result.matched_nice"), shown["matched_nice"]),
+        (t("result.matched_languages"), shown["matched_languages"].map(languages_text)),
+        (t("result.languages_to_check"), shown["languages_to_check"].map(languages_text)),
+        (t("result.missing_languages"), shown["missing_languages"].map(languages_text)),
+        (t("field.experience"), shown["experience"].round(1)),
+        (t("field.status"), shown["status"].map(status_label)),
+    ]
+    if not blind:
+        columns += [(t("field.email"), shown["email"]), (t("field.phone"), shown["phone"])]
+    # Every header is different in every language (tests/test_i18n.py checks it),
+    # otherwise one column would overwrite another.
+    return pd.DataFrame({header: list(values) for header, values in columns})
+
+
+def vacancy_sheet(vacancy: dict, settings: list[tuple[str, str]]) -> pd.DataFrame:
+    """Second sheet of the Excel file: what the shortlist was built against."""
+    rows = [
+        (t("vacancy.must"), vacancy["must_skills"] or "—"),
+        (t("vacancy.nice"), vacancy["nice_skills"] or "—"),
+        (t("vacancy.languages_short"), languages_text(vacancy["languages"]) or "—"),
+        (t("vacancy.min_experience"), float(vacancy["min_experience"] or 0)),
+        *settings,
+        (t("search.exported"), date.today().isoformat()),
+    ]
+    return pd.DataFrame(rows, columns=[t("field.vacancy"), vacancy["title"] or "—"])
+
+
+def explain(row: pd.Series, blind: bool = False) -> None:
     """Why a candidate got this score."""
     c1, c2, c3, c4 = st.columns(4)
     c1.metric(t("result.must_points"), f"{row['must_points']:.0f}")
@@ -47,6 +96,8 @@ def explain(row: pd.Series) -> None:
     st.markdown("\n".join(f"- {icon} {label}: {value}" for icon, label, value in lines if value))
     exp_icon = "✅" if row["meets_experience"] else "❌"
     st.markdown(f"- {exp_icon} {t('field.experience')}: {float(row['experience']):.1f}")
+    if blind:
+        return
     contacts = " · ".join(x for x in [row["email"], row["phone"]] if x)
     if contacts:
         st.markdown(f"📇 {contacts}")
@@ -119,10 +170,12 @@ def render() -> None:
         st.info(t("search.nobody"))
         return
 
+    blind = st.toggle("🙈 " + t("search.blind"), key="search_blind", help=t("search.blind_help"))
+
     table = pd.DataFrame(
         {
             "select": False,
-            "name": shown["name"],
+            "name": [display_name(row, blind) for _, row in shown.iterrows()],
             "score": shown["score"],
             "has_all_must": shown["has_all_must"],
             "matched_skills": shown["matched_skills"],
@@ -137,6 +190,8 @@ def render() -> None:
             "id": shown["id"],
         }
     )
+    if blind:
+        table = table.drop(columns=["email", "phone"])
     picked = st.data_editor(
         table,
         key=table_key("shortlist", table),
@@ -162,7 +217,7 @@ def render() -> None:
     )
     selected = list(picked.loc[picked["select"], "id"])
 
-    c1, c2, c3 = st.columns([1, 1, 1])
+    c1, c2 = st.columns([1, 2])
     new_status = c1.selectbox(t("search.move_to"), STATUSES, index=1, format_func=status_label, key="search_status")
     c2.write("")
     c2.write("")
@@ -170,17 +225,32 @@ def render() -> None:
         s.set_status(selected, new_status, vacancy_id)
         flash(t("search.moved", n=len(selected), status=status_label(new_status), vacancy=vacancy["title"]))
         st.rerun()
-    c3.write("")
-    c3.write("")
-    c3.download_button("⬇ " + t("search.export"), csv_bytes(table.drop(columns="select")), "shortlist.csv", "text/csv")
+
+    download = export_table(shown, blind)
+    settings = [
+        (t("search.min_score"), min_score),
+        (t("search.exclude"), ", ".join(status_label(x) for x in excluded) or "—"),
+        (t("search.only_must"), t("common.yes") if only_must else t("common.no")),
+        (t("search.blind"), t("common.yes") if blind else t("common.no")),
+    ]
+    workbook = xlsx_bytes(
+        [(t("search.sheet_shortlist"), download), (t("field.vacancy"), vacancy_sheet(vacancy, settings))],
+        rtl=lang() in i18n.RTL,
+    )
+    c1, c2, _ = st.columns([1, 1, 1])
+    c1.download_button(
+        "⬇ " + t("search.export_excel"), workbook, "shortlist.xlsx",
+        "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet", key="shortlist_xlsx",
+    )
+    c2.download_button("⬇ " + t("search.export"), csv_bytes(download), "shortlist.csv", "text/csv", key="shortlist_csv")
 
     st.divider()
     who = st.selectbox(
         t("search.explain"), list(shown.index),
-        format_func=lambda i: f"{shown.loc[i, 'name']} — {shown.loc[i, 'score']:.0f}",
+        format_func=lambda i: f"{display_name(shown.loc[i], blind)} — {shown.loc[i, 'score']:.0f}",
         key=table_key("search_explain", table),
     )
-    explain(shown.loc[who])
+    explain(shown.loc[who], blind)
 
     with st.expander(t("search.how_title")):
         st.markdown(t("search.how"))

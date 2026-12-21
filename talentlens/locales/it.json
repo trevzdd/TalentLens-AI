@@ -156,6 +156,12 @@
  "search.move": "Sposta ({n})",
  "search.moved": "Spostati in «{status}»: {n} (posizione: {vacancy}).",
  "search.export": "Scarica la rosa (CSV)",
+ "search.export_excel": "Scarica la rosa (Excel)",
+ "search.sheet_shortlist": "Rosa",
+ "search.exported": "Scaricato il",
+ "search.blind": "Preselezione anonima",
+ "search.blind_help": "Nasconde nomi, contatti e file dei CV, così i candidati vengono valutati solo per competenze, lingue ed esperienza.",
+ "search.blind_name": "Candidato {id}",
  "search.explain": "Perché questo punteggio?",
  "search.how_title": "Come si calcola il punteggio",
  "search.how": "- **Competenze obbligatorie**: fino a 60 punti, divisi in parti uguali.\n- **Competenze gradite**: fino a 10 punti.\n- **Lingue**: fino a 20 punti. Il livello richiesto o superiore dà tutti i punti. Se il CV non indica il livello, metà (verificalo al colloquio). Un livello inferiore non dà nulla.\n- **Esperienza**: 10 punti se il candidato ha almeno gli anni richiesti.\n\nConta solo ciò che la posizione richiede, e il totale è riportato su 100. Le competenze sono riconosciute dai sinonimi in molte lingue (MS Excel = Excel). Età, sesso, foto e nazionalità non vengono mai letti né usati.",
@@ -165,6 +171,7 @@
  "result.nice_points": "Gradite",
  "result.language_points": "Lingue",
  "result.experience_points": "Esperienza",
+ "result.points_column": "{part} (punti)",
  "result.matched_skills": "Obbligatorie presenti",
  "result.missing_skills": "Obbligatorie mancanti",
  "result.matched_nice": "Gradite presenti",
@@ -228,5 +235,7 @@
  "settings.about": "Informazioni",
  "settings.about_text": "TalentLens {version}. Legge CV in qualsiasi lingua, trasforma una descrizione del lavoro in requisiti e valuta in base a essi i candidati del tuo archivio. Tutti i dati restano sul tuo computer o server, in un solo file, e non vengono inviati a servizi esterni.\n\nI CV sono letti con regole, non con l'IA: controlla ciò che è stato trovato prima di fidarti.",
  "common.choose": "Scegli…",
+ "common.yes": "Sì",
+ "common.no": "No",
  "level.native": "madrelingua"
 }
